@@ -49,6 +49,12 @@ module TSOS {
                                 "- Displays a random ClynchOS fortune.");
             this.commandList[this.commandList.length] = sc;
 
+            // status
+            sc = new ShellCommand(this.shellStatus,
+                                "status",
+                                "<string> - Sets the current status message.");
+            this.commandList[this.commandList.length] = sc;
+
             // help
             sc = new ShellCommand(this.shellHelp,
                                   "help",
@@ -245,6 +251,14 @@ module TSOS {
                 _StdOut.putText(fortunes[index]);
             }
 
+        public shellStatus(args: string[]) {
+                if (args.length > 0) {
+                    _StatusMessage = args.join(" ");
+                    _StdOut.putText("Status set to: " + _StatusMessage);
+                } else {
+                    _StdOut.putText("Usage: status <message>");
+                }
+            }
         
         public shellHelp(args: string[]) {
             _StdOut.putText("Commands:");

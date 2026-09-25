@@ -33,6 +33,9 @@ var TSOS;
             // fortune
             sc = new TSOS.ShellCommand(this.shellFortune, "fortune", "- Displays a random ClynchOS fortune.");
             this.commandList[this.commandList.length] = sc;
+            // status
+            sc = new TSOS.ShellCommand(this.shellStatus, "status", "<string> - Sets the current status message.");
+            this.commandList[this.commandList.length] = sc;
             // help
             sc = new TSOS.ShellCommand(this.shellHelp, "help", "- This is the help command. Seek help.");
             this.commandList[this.commandList.length] = sc;
@@ -193,6 +196,15 @@ var TSOS;
             ];
             var index = Math.floor(Math.random() * fortunes.length);
             _StdOut.putText(fortunes[index]);
+        };
+        Shell.prototype.shellStatus = function (args) {
+            if (args.length > 0) {
+                _StatusMessage = args.join(" ");
+                _StdOut.putText("Status set to: " + _StatusMessage);
+            }
+            else {
+                _StdOut.putText("Usage: status <message>");
+            }
         };
         Shell.prototype.shellHelp = function (args) {
             _StdOut.putText("Commands:");
