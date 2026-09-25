@@ -43,6 +43,12 @@ module TSOS {
                                 "- Displays your current location.");
             this.commandList[this.commandList.length] = sc;
 
+            // fortune
+            sc = new ShellCommand(this.shellFortune,
+                                "fortune",
+                                "- Displays a random ClynchOS fortune.");
+            this.commandList[this.commandList.length] = sc;
+
             // help
             sc = new ShellCommand(this.shellHelp,
                                   "help",
@@ -225,6 +231,18 @@ module TSOS {
 
         public shellWhereAmI(args: string[]) {
                 _StdOut.putText("Location: Marist University, Poughkeepsie, NY");
+            }
+
+        public shellFortune(args: string[]) {
+                var fortunes = [
+                    "ClynchOS says: trust the kernel.",
+                    "Have you tried turning it off and on again?",
+                    "CRITIAL SYSTEM FAILURE -- CODE: ID10T",
+                    "Your process is feeling lucky today."
+                ];
+
+                var index = Math.floor(Math.random() * fortunes.length);
+                _StdOut.putText(fortunes[index]);
             }
 
         

@@ -30,6 +30,9 @@ var TSOS;
             // whereami
             sc = new TSOS.ShellCommand(this.shellWhereAmI, "whereami", "- Displays your current location.");
             this.commandList[this.commandList.length] = sc;
+            // fortune
+            sc = new TSOS.ShellCommand(this.shellFortune, "fortune", "- Displays a random ClynchOS fortune.");
+            this.commandList[this.commandList.length] = sc;
             // help
             sc = new TSOS.ShellCommand(this.shellHelp, "help", "- This is the help command. Seek help.");
             this.commandList[this.commandList.length] = sc;
@@ -180,6 +183,16 @@ var TSOS;
         };
         Shell.prototype.shellWhereAmI = function (args) {
             _StdOut.putText("Location: Marist University, Poughkeepsie, NY");
+        };
+        Shell.prototype.shellFortune = function (args) {
+            var fortunes = [
+                "ClynchOS says: trust the kernel.",
+                "Have you tried turning it off and on again?",
+                "CRITIAL SYSTEM FAILURE -- CODE: ID10T",
+                "Your process is feeling lucky today."
+            ];
+            var index = Math.floor(Math.random() * fortunes.length);
+            _StdOut.putText(fortunes[index]);
         };
         Shell.prototype.shellHelp = function (args) {
             _StdOut.putText("Commands:");
