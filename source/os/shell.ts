@@ -31,6 +31,12 @@ module TSOS {
                                   "- Displays the current version data.");
             this.commandList[this.commandList.length] = sc;
 
+            // date
+            sc = new ShellCommand(this.shellDate,
+                                "date",
+                                "- Displays the current date and time.");
+            this.commandList[this.commandList.length] = sc;
+
             // help
             sc = new ShellCommand(this.shellHelp,
                                   "help",
@@ -207,6 +213,11 @@ module TSOS {
                _StdOut.putText("ClynchOS version 1.0");
         }
 
+        public shellDate(args: string[]) {
+                _StdOut.putText(new Date().toString());
+        }
+
+        
         public shellHelp(args: string[]) {
             _StdOut.putText("Commands:");
             for (var i in _OsShell.commandList) {

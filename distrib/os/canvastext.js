@@ -22,8 +22,80 @@
  *  * ----------------- */
 var TSOS;
 (function (TSOS) {
-    class CanvasTextFunctions {
-        static symbols = {
+    var CanvasTextFunctions = /** @class */ (function () {
+        function CanvasTextFunctions() {
+        }
+        CanvasTextFunctions.letter = function (ch) {
+            return CanvasTextFunctions.symbols[ch];
+        };
+        CanvasTextFunctions.ascent = function (font, size) {
+            return size;
+        };
+        CanvasTextFunctions.descent = function (font, size) {
+            return 7.0 * size / 25.0;
+        };
+        CanvasTextFunctions.measure = function (font, size, str) {
+            var total = 0;
+            var len = str.length;
+            for (var i = 0; i < len; i++) {
+                var c = CanvasTextFunctions.letter(str.charAt(i));
+                if (c) {
+                    total += c.width * size / 25.0;
+                }
+            }
+            return total;
+        };
+        CanvasTextFunctions.draw = function (ctx, font, size, x, y, str) {
+            var total = 0;
+            var len = str.length;
+            var mag = size / 25.0;
+            ctx.save();
+            ctx.lineCap = "round";
+            ctx.lineWidth = 2.0 * mag;
+            ctx.strokeStyle = "black";
+            for (var i = 0; i < len; i++) {
+                var c = CanvasTextFunctions.letter(str.charAt(i));
+                if (!c) {
+                    continue;
+                }
+                ctx.beginPath();
+                var penUp = true;
+                var needStroke = 0;
+                for (var j = 0; j < c.points.length; j++) {
+                    var a = c.points[j];
+                    if (a[0] === -1 && a[1] === -1) {
+                        penUp = true;
+                        continue;
+                    }
+                    if (penUp) {
+                        ctx.moveTo(x + a[0] * mag, y - a[1] * mag);
+                        penUp = false;
+                    }
+                    else {
+                        ctx.lineTo(x + a[0] * mag, y - a[1] * mag);
+                    }
+                }
+                ctx.stroke();
+                x += c.width * mag;
+            }
+            ctx.restore();
+            return total;
+        };
+        CanvasTextFunctions.enable = function (ctx) {
+            ctx.drawText = function (font, size, x, y, text) { return CanvasTextFunctions.draw(ctx, font, size, x, y, text); };
+            ctx.measureText = function (font, size, text) { return CanvasTextFunctions.measure(font, size, text); };
+            ctx.fontAscent = function (font, size) { return CanvasTextFunctions.ascent(font, size); };
+            ctx.fontDescent = function (font, size) { return CanvasTextFunctions.descent(font, size); };
+            ctx.drawTextRight = function (font, size, x, y, text) {
+                var w = CanvasTextFunctions.measure(font, size, text);
+                return CanvasTextFunctions.draw(ctx, font, size, x - w, y, text);
+            };
+            ctx.drawTextCenter = function (font, size, x, y, text) {
+                var w = CanvasTextFunctions.measure(font, size, text);
+                return CanvasTextFunctions.draw(ctx, font, size, x - w / 2, y, text);
+            };
+        };
+        CanvasTextFunctions.symbols = {
             ' ': { width: 16, points: [] },
             '!': { width: 10, points: [[5, 21], [5, 7], [-1, -1], [5, 2], [4, 1], [5, 0], [6, 1], [5, 2]] },
             '"': { width: 16, points: [[4, 21], [4, 14], [-1, -1], [12, 21], [12, 14]] },
@@ -120,77 +192,8 @@ var TSOS;
             '}': { width: 14, points: [[5, 25], [7, 24], [8, 23], [9, 21], [9, 19], [8, 17], [7, 16], [6, 14], [6, 12], [8, 10], [-1, -1], [7, 24], [8, 22], [8, 20], [7, 18], [6, 17], [5, 15], [5, 13], [6, 11], [10, 9], [6, 7], [5, 5], [5, 3], [6, 1], [7, 0], [8, -2], [8, -4], [7, -6], [-1, -1], [8, 8], [6, 6], [6, 4], [7, 2], [8, 1], [9, -1], [9, -3], [8, -5], [7, -6], [5, -7]] },
             '~': { width: 24, points: [[3, 6], [3, 8], [4, 11], [6, 12], [8, 12], [10, 11], [14, 8], [16, 7], [18, 7], [20, 8], [21, 10], [-1, -1], [3, 8], [4, 10], [6, 11], [8, 11], [10, 10], [14, 7], [16, 6], [18, 6], [20, 7], [21, 10], [21, 12]] }
         };
-        static letter(ch) {
-            return CanvasTextFunctions.symbols[ch];
-        }
-        static ascent(font, size) {
-            return size;
-        }
-        static descent(font, size) {
-            return 7.0 * size / 25.0;
-        }
-        static measure(font, size, str) {
-            var total = 0;
-            var len = str.length;
-            for (var i = 0; i < len; i++) {
-                var c = CanvasTextFunctions.letter(str.charAt(i));
-                if (c) {
-                    total += c.width * size / 25.0;
-                }
-            }
-            return total;
-        }
-        static draw(ctx, font, size, x, y, str) {
-            var total = 0;
-            var len = str.length;
-            var mag = size / 25.0;
-            ctx.save();
-            ctx.lineCap = "round";
-            ctx.lineWidth = 2.0 * mag;
-            ctx.strokeStyle = "black";
-            for (var i = 0; i < len; i++) {
-                var c = CanvasTextFunctions.letter(str.charAt(i));
-                if (!c) {
-                    continue;
-                }
-                ctx.beginPath();
-                var penUp = true;
-                var needStroke = 0;
-                for (var j = 0; j < c.points.length; j++) {
-                    var a = c.points[j];
-                    if (a[0] === -1 && a[1] === -1) {
-                        penUp = true;
-                        continue;
-                    }
-                    if (penUp) {
-                        ctx.moveTo(x + a[0] * mag, y - a[1] * mag);
-                        penUp = false;
-                    }
-                    else {
-                        ctx.lineTo(x + a[0] * mag, y - a[1] * mag);
-                    }
-                }
-                ctx.stroke();
-                x += c.width * mag;
-            }
-            ctx.restore();
-            return total;
-        }
-        static enable(ctx) {
-            ctx.drawText = function (font, size, x, y, text) { return CanvasTextFunctions.draw(ctx, font, size, x, y, text); };
-            ctx.measureText = function (font, size, text) { return CanvasTextFunctions.measure(font, size, text); };
-            ctx.fontAscent = function (font, size) { return CanvasTextFunctions.ascent(font, size); };
-            ctx.fontDescent = function (font, size) { return CanvasTextFunctions.descent(font, size); };
-            ctx.drawTextRight = function (font, size, x, y, text) {
-                var w = CanvasTextFunctions.measure(font, size, text);
-                return CanvasTextFunctions.draw(ctx, font, size, x - w, y, text);
-            };
-            ctx.drawTextCenter = function (font, size, x, y, text) {
-                var w = CanvasTextFunctions.measure(font, size, text);
-                return CanvasTextFunctions.draw(ctx, font, size, x - w / 2, y, text);
-            };
-        }
-    }
+        return CanvasTextFunctions;
+    }());
     TSOS.CanvasTextFunctions = CanvasTextFunctions;
 })(TSOS || (TSOS = {}));
 //# sourceMappingURL=canvastext.js.map

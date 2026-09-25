@@ -3,14 +3,13 @@
    ------------ */
 var TSOS;
 (function (TSOS) {
-    class Interrupt {
-        irq;
-        params;
-        constructor(irq, params) {
+    var Interrupt = /** @class */ (function () {
+        function Interrupt(irq, params) {
             this.irq = irq;
             this.params = params;
         }
-    }
+        return Interrupt;
+    }());
     TSOS.Interrupt = Interrupt;
 })(TSOS || (TSOS = {}));
 //# sourceMappingURL=interrupt.js.map
