@@ -1,0 +1,3 @@
+How is your console like the ancient TTY subsystem in Unix?
+
+My console is similiar to the ancient TTY subsystem in Unix because both handle keyboard input before passing commands to the shell. In my OS the keyboard driver sends input to the console, which handles things such as displaying characters, backspace, tab completion, and command history. The Unix TTY subsystem did similar work by buffering and editing terminal input before giving it to a program. The main difference is that my OS (ClynchOS) uses an HTML canvas instead of a physical terminal.
