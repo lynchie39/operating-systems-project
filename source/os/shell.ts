@@ -97,6 +97,14 @@ module TSOS {
                                   "<string> - Sets the prompt.");
             this.commandList[this.commandList.length] = sc;
 
+            // bsod
+            sc = new ShellCommand(
+                this.shellBSOD,
+                "bsod",
+                "- Tests the ClynchOS blue screen error."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // ps  - list the running processes and their IDs
             // kill <id> - kills the specified process id.
 
@@ -342,6 +350,10 @@ module TSOS {
             } else {
                 _StdOut.putText("Usage: prompt <string>  Please supply a string.");
             }
+        }
+
+        public shellBSOD(args: string[]) {
+            _Kernel.krnTrapError("Test BSOD triggered by user.");
         }
 
     }

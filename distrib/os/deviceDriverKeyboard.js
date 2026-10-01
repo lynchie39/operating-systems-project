@@ -59,9 +59,61 @@ var TSOS;
             }
             else if (((keyCode >= 48) && (keyCode <= 57)) || // digits
                 (keyCode == 32) || // space
-                (keyCode == 13)) { // enter
-                chr = String.fromCharCode(keyCode);
+                (keyCode == 13) || // enter
+                (keyCode == 8) || // backspace
+                (keyCode == 9) || // tab
+                (keyCode == 38) || // up arrow
+                (keyCode == 40)) { // down arrow        
+                if ((keyCode >= 48) && (keyCode <= 57) && isShifted) {
+                    // Shifted number-row symbols
+                    var shiftedDigits = [")", "!", "@", "#", "$", "%", "^", "&", "*", "("];
+                    chr = shiftedDigits[keyCode - 48];
+                }
+                else {
+                    chr = String.fromCharCode(keyCode);
+                }
                 _KernelInputQueue.enqueue(chr);
+            }
+            else {
+                // Punctuation and symbols
+                switch (keyCode) {
+                    case 186:
+                        chr = isShifted ? ":" : ";";
+                        break;
+                    case 187:
+                        chr = isShifted ? "+" : "=";
+                        break;
+                    case 188:
+                        chr = isShifted ? "<" : ",";
+                        break;
+                    case 189:
+                        chr = isShifted ? "_" : "-";
+                        break;
+                    case 190:
+                        chr = isShifted ? ">" : ".";
+                        break;
+                    case 191:
+                        chr = isShifted ? "?" : "/";
+                        break;
+                    case 192:
+                        chr = isShifted ? "~" : "`";
+                        break;
+                    case 219:
+                        chr = isShifted ? "{" : "[";
+                        break;
+                    case 220:
+                        chr = isShifted ? "|" : "\\";
+                        break;
+                    case 221:
+                        chr = isShifted ? "}" : "]";
+                        break;
+                    case 222:
+                        chr = isShifted ? "\"" : "'";
+                        break;
+                }
+                if (chr !== "") {
+                    _KernelInputQueue.enqueue(chr);
+                }
             }
         };
         return DeviceDriverKeyboard;

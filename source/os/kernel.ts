@@ -169,7 +169,37 @@ module TSOS {
 
         public krnTrapError(msg) {
             Control.hostLog("OS ERROR - TRAP: " + msg);
-            // TODO: Display error on console, perhaps in some sort of colored screen. (Maybe blue?)
+
+            // Display a BSOD-style error screen on the console.
+            _DrawingContext.fillStyle = "blue";
+            _DrawingContext.fillRect(0, 0, _Canvas.width, _Canvas.height);
+
+            _DrawingContext.fillStyle = "white";
+
+            _DrawingContext.drawText(
+                _DefaultFontFamily,
+                24,
+                20,
+                60,
+                "ClynchOS has encountered a fatal error."
+            );
+
+            _DrawingContext.drawText(
+                _DefaultFontFamily,
+                18,
+                20,
+                100,
+                "Error: " + msg
+            );
+
+            _DrawingContext.drawText(
+                _DefaultFontFamily,
+                16,
+                20,
+                140,
+                "System halted."
+            );
+
             this.krnShutdown();
         }
     }

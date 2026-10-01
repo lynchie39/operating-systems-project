@@ -7,17 +7,21 @@
 var TSOS;
 (function (TSOS) {
     var Console = /** @class */ (function () {
-        function Console(currentFont, currentFontSize, currentXPosition, currentYPosition, buffer) {
+        function Console(currentFont, currentFontSize, currentXPosition, currentYPosition, buffer, commandHistory, historyIndex) {
             if (currentFont === void 0) { currentFont = _DefaultFontFamily; }
             if (currentFontSize === void 0) { currentFontSize = _DefaultFontSize; }
             if (currentXPosition === void 0) { currentXPosition = 0; }
             if (currentYPosition === void 0) { currentYPosition = _DefaultFontSize; }
             if (buffer === void 0) { buffer = ""; }
+            if (commandHistory === void 0) { commandHistory = []; }
+            if (historyIndex === void 0) { historyIndex = 0; }
             this.currentFont = currentFont;
             this.currentFontSize = currentFontSize;
             this.currentXPosition = currentXPosition;
             this.currentYPosition = currentYPosition;
             this.buffer = buffer;
+            this.commandHistory = commandHistory;
+            this.historyIndex = historyIndex;
         }
         Console.prototype.init = function () {
             this.clearScreen();
@@ -32,24 +36,79 @@ var TSOS;
         };
         Console.prototype.handleInput = function () {
             while (_KernelInputQueue.getSize() > 0) {
-                // Get the next character from the kernel input queue.
                 var chr = _KernelInputQueue.dequeue();
-                // Check to see if it's "special" (enter or ctrl-c) or "normal" (anything else that the keyboard device driver gave us).
-                if (chr === String.fromCharCode(13)) { // the Enter key
-                    // The enter key marks the end of a console command, so ...
-                    // ... tell the shell ...
+                if (chr === String.fromCharCode(13)) { // Enter
+                    if (this.buffer.length > 0) {
+                        this.commandHistory.push(this.buffer);
+                        this.historyIndex = this.commandHistory.length;
+                    }
                     _OsShell.handleInput(this.buffer);
-                    // ... and reset our buffer.
                     this.buffer = "";
                 }
+                else if (chr === String.fromCharCode(8)) { // Backspace
+                    if (this.buffer.length > 0) {
+                        var lastChar = this.buffer.charAt(this.buffer.length - 1);
+                        var charWidth = _DrawingContext.measureText(this.currentFont, this.currentFontSize, lastChar);
+                        this.buffer = this.buffer.substring(0, this.buffer.length - 1);
+                        this.currentXPosition -= charWidth;
+                        _DrawingContext.clearRect(this.currentXPosition, this.currentYPosition - this.currentFontSize, charWidth + 2, this.currentFontSize +
+                            _DrawingContext.fontDescent(this.currentFont, this.currentFontSize) +
+                            _FontHeightMargin);
+                    }
+                }
+                else if (chr === String.fromCharCode(9)) { // Tab
+                    var matches = [];
+                    for (var i = 0; i < _OsShell.commandList.length; i++) {
+                        var command = _OsShell.commandList[i].command;
+                        if (command.indexOf(this.buffer) === 0) {
+                            matches.push(command);
+                        }
+                    }
+                    if (matches.length === 1) {
+                        var remainder = matches[0].substring(this.buffer.length);
+                        this.putText(remainder);
+                        this.buffer += remainder;
+                    }
+                }
+                else if (chr === String.fromCharCode(38)) { // Up arrow
+                    if (this.commandHistory.length > 0 && this.historyIndex > 0) {
+                        this.historyIndex--;
+                        while (this.buffer.length > 0) {
+                            var lastChar = this.buffer.charAt(this.buffer.length - 1);
+                            var charWidth = _DrawingContext.measureText(this.currentFont, this.currentFontSize, lastChar);
+                            this.currentXPosition -= charWidth;
+                            _DrawingContext.clearRect(this.currentXPosition, this.currentYPosition - this.currentFontSize, charWidth + 2, this.currentFontSize +
+                                _DrawingContext.fontDescent(this.currentFont, this.currentFontSize) +
+                                _FontHeightMargin);
+                            this.buffer = this.buffer.substring(0, this.buffer.length - 1);
+                        }
+                        this.buffer = this.commandHistory[this.historyIndex];
+                        this.putText(this.buffer);
+                    }
+                }
+                else if (chr === String.fromCharCode(40)) { // Down arrow
+                    if (this.commandHistory.length > 0 &&
+                        this.historyIndex < this.commandHistory.length - 1) {
+                        this.historyIndex++;
+                        while (this.buffer.length > 0) {
+                            var lastChar = this.buffer.charAt(this.buffer.length - 1);
+                            var charWidth = _DrawingContext.measureText(this.currentFont, this.currentFontSize, lastChar);
+                            this.currentXPosition -= charWidth;
+                            _DrawingContext.clearRect(this.currentXPosition, this.currentYPosition - this.currentFontSize, charWidth + 2, this.currentFontSize +
+                                _DrawingContext.fontDescent(this.currentFont, this.currentFontSize) +
+                                _FontHeightMargin);
+                            this.buffer = this.buffer.substring(0, this.buffer.length - 1);
+                        }
+                        this.buffer = this.commandHistory[this.historyIndex];
+                        this.putText(this.buffer);
+                    }
+                }
                 else {
-                    // This is a "normal" character, so ...
-                    // ... draw it on the screen...
                     this.putText(chr);
-                    // ... and add it to our buffer.
                     this.buffer += chr;
                 }
-                // TODO: Add a case for Ctrl-C that would allow the user to break the current program.
+                // TODO: Add a case for Ctrl-C that would allow the user
+                // to break the current program.
             }
         };
         Console.prototype.putText = function (text) {
@@ -70,15 +129,16 @@ var TSOS;
         };
         Console.prototype.advanceLine = function () {
             this.currentXPosition = 0;
-            /*
-             * Font size measures from the baseline to the highest point in the font.
-             * Font descent measures from the baseline to the lowest point in the font.
-             * Font height margin is extra spacing between the lines.
-             */
-            this.currentYPosition += _DefaultFontSize +
+            var lineHeight = _DefaultFontSize +
                 _DrawingContext.fontDescent(this.currentFont, this.currentFontSize) +
                 _FontHeightMargin;
-            // TODO: Handle scrolling. (iProject 1)
+            this.currentYPosition += lineHeight;
+            if (this.currentYPosition > _Canvas.height) {
+                var imageData = _DrawingContext.getImageData(0, lineHeight, _Canvas.width, _Canvas.height - lineHeight);
+                this.clearScreen();
+                _DrawingContext.putImageData(imageData, 0, 0);
+                this.currentYPosition -= lineHeight;
+            }
         };
         return Console;
     }());
