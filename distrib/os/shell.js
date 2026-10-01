@@ -200,6 +200,10 @@ var TSOS;
         Shell.prototype.shellStatus = function (args) {
             if (args.length > 0) {
                 _StatusMessage = args.join(" ");
+                var statusText = document.getElementById("statusText");
+                if (statusText) {
+                    statusText.innerHTML = "Status: " + _StatusMessage;
+                }
                 _StdOut.putText("Status set to: " + _StatusMessage);
             }
             else {

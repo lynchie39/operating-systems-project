@@ -252,13 +252,20 @@ module TSOS {
             }
 
         public shellStatus(args: string[]) {
-                if (args.length > 0) {
-                    _StatusMessage = args.join(" ");
-                    _StdOut.putText("Status set to: " + _StatusMessage);
-                } else {
-                    _StdOut.putText("Usage: status <message>");
+            if (args.length > 0) {
+                _StatusMessage = args.join(" ");
+
+                var statusText = document.getElementById("statusText");
+
+                if (statusText) {
+                    statusText.innerHTML = "Status: " + _StatusMessage;
                 }
+
+                _StdOut.putText("Status set to: " + _StatusMessage);
+            } else {
+                _StdOut.putText("Usage: status <message>");
             }
+        }
         
         public shellHelp(args: string[]) {
             _StdOut.putText("Commands:");

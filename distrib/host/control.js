@@ -43,6 +43,12 @@ var TSOS;
                 // the global (and properly capitalized) _GLaDOS variable.
                 _GLaDOS = new Glados();
                 _GLaDOS.init();
+                setInterval(function () {
+                    var dateTime = document.getElementById("dateTime");
+                    if (dateTime) {
+                        dateTime.innerHTML = new Date().toLocaleString();
+                    }
+                }, 1000);
             }
         };
         Control.hostLog = function (msg, source) {
