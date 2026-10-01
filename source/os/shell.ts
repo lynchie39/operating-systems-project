@@ -105,6 +105,14 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // load
+            sc = new ShellCommand(
+                this.shellLoad,
+                "load",
+                "- Validates the user program input."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // ps  - list the running processes and their IDs
             // kill <id> - kills the specified process id.
 
@@ -356,5 +364,19 @@ module TSOS {
             _Kernel.krnTrapError("Test BSOD triggered by user.");
         }
 
+        public shellLoad(args: string[]) {
+            var input =
+                (<HTMLInputElement>document.getElementById("taProgramInput")).value.trim();
+
+            var validHex = /^[0-9a-fA-F\s]+$/;
+
+            if (input.length === 0) {
+                _StdOut.putText("No program entered.");
+            } else if (validHex.test(input)) {
+                _StdOut.putText("Program input is valid.");
+            } else {
+                _StdOut.putText("Invalid program. Only hexadecimal digits and spaces are allowed.");
+            }
+        }
     }
 }

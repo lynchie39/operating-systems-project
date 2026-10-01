@@ -60,6 +60,9 @@ var TSOS;
             // bsod
             sc = new TSOS.ShellCommand(this.shellBSOD, "bsod", "- Tests the ClynchOS blue screen error.");
             this.commandList[this.commandList.length] = sc;
+            // load
+            sc = new TSOS.ShellCommand(this.shellLoad, "load", "- Validates the user program input.");
+            this.commandList[this.commandList.length] = sc;
             // ps  - list the running processes and their IDs
             // kill <id> - kills the specified process id.
             // Display the initial prompt.
@@ -290,6 +293,19 @@ var TSOS;
         };
         Shell.prototype.shellBSOD = function (args) {
             _Kernel.krnTrapError("Test BSOD triggered by user.");
+        };
+        Shell.prototype.shellLoad = function (args) {
+            var input = document.getElementById("taProgramInput").value.trim();
+            var validHex = /^[0-9a-fA-F\s]+$/;
+            if (input.length === 0) {
+                _StdOut.putText("No program entered.");
+            }
+            else if (validHex.test(input)) {
+                _StdOut.putText("Program input is valid.");
+            }
+            else {
+                _StdOut.putText("Invalid program. Only hexadecimal digits and spaces are allowed.");
+            }
         };
         return Shell;
     }());
