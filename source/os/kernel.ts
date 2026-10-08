@@ -30,6 +30,9 @@ module TSOS {
             // Initialize memory accessor.
             _MemoryAccessor = new MemoryAccessor();
 
+            // Initialize memory manager.
+            _MemoryManager = new MemoryManager();
+
             // Initialize the console.
             _Console = new Console();             // The command line interface / console I/O device.
             _Console.init();

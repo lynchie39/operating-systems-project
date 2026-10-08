@@ -64,6 +64,7 @@ var _SarcasticMode: boolean = false;
 // MEMORY STUFFFF
 var _Memory: TSOS.Memory;
 var _MemoryAccessor: TSOS.MemoryAccessor;
+var _MemoryManager: TSOS.MemoryManager;
 
 // Global Device Driver Objects - page 12
 var _krnKeyboardDriver: TSOS.DeviceDriverKeyboard  = null;

@@ -47,6 +47,7 @@ var _SarcasticMode = false;
 // MEMORY STUFFFF
 var _Memory;
 var _MemoryAccessor;
+var _MemoryManager;
 // Global Device Driver Objects - page 12
 var _krnKeyboardDriver = null;
 var _hardwareClockID = null;

@@ -26,6 +26,8 @@ var TSOS;
             _Memory.init();
             // Initialize memory accessor.
             _MemoryAccessor = new TSOS.MemoryAccessor();
+            // Initialize memory manager.
+            _MemoryManager = new TSOS.MemoryManager();
             // Initialize the console.
             _Console = new TSOS.Console(); // The command line interface / console I/O device.
             _Console.init();
