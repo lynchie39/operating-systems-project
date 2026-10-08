@@ -48,6 +48,10 @@ module TSOS {
             _OsShell = new Shell();
             _OsShell.init();
 
+            // Initialize memory.
+            _Memory = new Memory();
+            _Memory.init();
+
             // Finally, initiate student testing protocol.
             if (_GLaDOS) {
                 _GLaDOS.afterStartup();

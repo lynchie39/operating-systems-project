@@ -40,8 +40,11 @@ var _StdOut = null;
 // UI
 var _Console;
 var _OsShell;
+// status message
+var _StatusMessage = "";
 // At least this OS is not trying to kill you. (Yet.)
 var _SarcasticMode = false;
+var _Memory; // memory fun stuff
 // Global Device Driver Objects - page 12
 var _krnKeyboardDriver = null;
 var _hardwareClockID = null;
