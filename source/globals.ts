@@ -59,7 +59,11 @@ var _StatusMessage: string = "";
 // At least this OS is not trying to kill you. (Yet.)
 var _SarcasticMode: boolean = false;
 
-var _Memory: TSOS.Memory; // memory fun stuff
+
+
+// MEMORY STUFFFF
+var _Memory: TSOS.Memory;
+var _MemoryAccessor: TSOS.MemoryAccessor;
 
 // Global Device Driver Objects - page 12
 var _krnKeyboardDriver: TSOS.DeviceDriverKeyboard  = null;

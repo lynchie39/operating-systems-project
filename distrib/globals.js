@@ -44,7 +44,9 @@ var _OsShell;
 var _StatusMessage = "";
 // At least this OS is not trying to kill you. (Yet.)
 var _SarcasticMode = false;
-var _Memory; // memory fun stuff
+// MEMORY STUFFFF
+var _Memory;
+var _MemoryAccessor;
 // Global Device Driver Objects - page 12
 var _krnKeyboardDriver = null;
 var _hardwareClockID = null;

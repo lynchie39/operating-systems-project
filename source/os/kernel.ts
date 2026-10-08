@@ -21,6 +21,15 @@ module TSOS {
             _KernelBuffers = new Array();         // Buffers... for the kernel.
             _KernelInputQueue = new Queue();      // Where device input lands before being processed out somewhere.
 
+            // MEMORY IS BELOW ------
+
+            // Initialize memory.
+            _Memory = new Memory();
+            _Memory.init();
+
+            // Initialize memory accessor.
+            _MemoryAccessor = new MemoryAccessor();
+
             // Initialize the console.
             _Console = new Console();             // The command line interface / console I/O device.
             _Console.init();
@@ -48,9 +57,7 @@ module TSOS {
             _OsShell = new Shell();
             _OsShell.init();
 
-            // Initialize memory.
-            _Memory = new Memory();
-            _Memory.init();
+            
 
             // Finally, initiate student testing protocol.
             if (_GLaDOS) {
