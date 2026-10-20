@@ -377,24 +377,29 @@ module TSOS {
                 _StdOut.putText("Invalid program. Only hexadecimal digits and spaces are allowed.");
 
             } else {
-                // Split the program into individual bytes.
                 var program = input.split(/\s+/);
 
-                // Part 2 only has 256 bytes of memory.
                 if (program.length > 256) {
                     _StdOut.putText("Program is too large. Maximum size is 256 bytes.");
                     return;
                 }
 
-                // Make every byte uppercase for consistency.
                 for (var i = 0; i < program.length; i++) {
                     program[i] = program[i].toUpperCase();
                 }
 
-                // Copy the program into memory starting at $0000.
+                // Load program into memory starting at $0000.
                 _MemoryManager.loadProgram(program);
 
-                _StdOut.putText("Program loaded into memory.");
+                // Assign a PID.
+                var pid = _NextPID;
+                _NextPID++;
+
+                // Create a PCB for the loaded process.
+                _CurrentPCB = new PCB(pid);
+
+                // Display the PID.
+                _StdOut.putText("Program loaded. PID: " + pid);
             }
         }
     }

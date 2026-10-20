@@ -48,6 +48,9 @@ var _SarcasticMode = false;
 var _Memory;
 var _MemoryAccessor;
 var _MemoryManager;
+// #16#17#18
+var _NextPID = 0;
+var _CurrentPCB = null;
 // Global Device Driver Objects - page 12
 var _krnKeyboardDriver = null;
 var _hardwareClockID = null;

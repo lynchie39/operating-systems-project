@@ -66,6 +66,12 @@ var _Memory: TSOS.Memory;
 var _MemoryAccessor: TSOS.MemoryAccessor;
 var _MemoryManager: TSOS.MemoryManager;
 
+// #16#17#18
+
+var _NextPID: number = 0;
+var _CurrentPCB: TSOS.PCB = null;
+
+
 // Global Device Driver Objects - page 12
 var _krnKeyboardDriver: TSOS.DeviceDriverKeyboard  = null;
 
