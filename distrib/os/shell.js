@@ -63,6 +63,9 @@ var TSOS;
             // load
             sc = new TSOS.ShellCommand(this.shellLoad, "load", "- Validates the user program input.");
             this.commandList[this.commandList.length] = sc;
+            // run
+            sc = new TSOS.ShellCommand(this.shellRun, "run", "<pid> - Runs the specified process.");
+            this.commandList[this.commandList.length] = sc;
             // ps  - list the running processes and their IDs
             // kill <id> - kills the specified process id.
             // Display the initial prompt.
@@ -322,6 +325,32 @@ var TSOS;
                 // Display the PID.
                 _StdOut.putText("Program loaded. PID: " + pid);
             }
+        };
+        Shell.prototype.shellRun = function (args) {
+            if (args.length < 1) {
+                _StdOut.putText("Usage: run <pid>");
+                return;
+            }
+            var pid = parseInt(args[0]);
+            if (isNaN(pid)) {
+                _StdOut.putText("Invalid PID.");
+                return;
+            }
+            if (_CurrentPCB == null || _CurrentPCB.pid !== pid) {
+                _StdOut.putText("PID " + pid + " not found.");
+                return;
+            }
+            // Load the process state into the CPU.
+            _CPU.PC = _CurrentPCB.pc;
+            _CPU.Acc = _CurrentPCB.acc;
+            _CPU.Xreg = _CurrentPCB.xReg;
+            _CPU.Yreg = _CurrentPCB.yReg;
+            _CPU.Zflag = _CurrentPCB.zFlag;
+            _CPU.IR = _CurrentPCB.ir;
+            _CurrentPCB.state = "Running";
+            // Begin execution.
+            _CPU.isExecuting = true;
+            _StdOut.putText("Running PID " + pid);
         };
         return Shell;
     }());
