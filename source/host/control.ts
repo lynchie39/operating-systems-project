@@ -122,6 +122,54 @@ module TSOS {
             }
         }
 
+        public static updatePCBDisplay(): void {
+
+            if (_CurrentPCB == null) {
+                return;
+            }
+
+            var pid = document.getElementById("pcbPID");
+            var state = document.getElementById("pcbState");
+            var pc = document.getElementById("pcbPC");
+            var ir = document.getElementById("pcbIR");
+            var acc = document.getElementById("pcbAcc");
+            var x = document.getElementById("pcbX");
+            var y = document.getElementById("pcbY");
+            var z = document.getElementById("pcbZ");
+
+            if (pid) {
+                pid.innerHTML = _CurrentPCB.pid.toString();
+            }
+
+            if (state) {
+                state.innerHTML = _CurrentPCB.state;
+            }
+
+            if (pc) {
+                pc.innerHTML = _CurrentPCB.pc.toString();
+            }
+
+            if (ir) {
+                ir.innerHTML = _CurrentPCB.ir;
+            }
+
+            if (acc) {
+                acc.innerHTML = _CurrentPCB.acc.toString();
+            }
+
+            if (x) {
+                x.innerHTML = _CurrentPCB.xReg.toString();
+            }
+
+            if (y) {
+                y.innerHTML = _CurrentPCB.yReg.toString();
+            }
+
+            if (z) {
+                z.innerHTML = _CurrentPCB.zFlag.toString();
+            }
+        }
+
         //
         // Host Events
         //
@@ -142,6 +190,9 @@ module TSOS {
 
             // Update the CPU display with the initialized values.
             Control.updateCPUDisplay();
+
+            // Update the PCB display if a PCB exists.
+            Control.updatePCBDisplay();
 
             // ... then set the host clock pulse ...
             _hardwareClockID = setInterval(

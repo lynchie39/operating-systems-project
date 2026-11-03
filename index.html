@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
    <meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
-   <meta name="author"             content="Alan G. Labouseur" />
+   <meta name="author" content="Alan G. Labouseur" />
    <link rel="stylesheet" href="tsos.css" type="text/css" media="screen" />
+
    <title>
       TSOS - a browser-based virtual Operating System in TypeScript
    </title>
@@ -94,6 +95,7 @@
       <label>
          Host Log
          <br>
+
          <textarea name="taHostLog"
                    id="taHostLog"
                    rows="26"
@@ -106,6 +108,7 @@
       <label>
          User Program Input
          <br>
+
          <textarea name="taProgramInput"
                    id="taProgramInput"
                    rows="8"
@@ -135,6 +138,35 @@
             <td id="cpuX">0</td>
             <td id="cpuY">0</td>
             <td id="cpuZ">0</td>
+         </tr>
+      </table>
+   </div>
+
+   <!-- PCB Status Display -->
+   <div id="pcbStatus" style="margin-left:520px; margin-top:12px;">
+      <h3>PCB</h3>
+
+      <table border="1">
+         <tr>
+            <th>PID</th>
+            <th>State</th>
+            <th>PC</th>
+            <th>IR</th>
+            <th>Acc</th>
+            <th>X</th>
+            <th>Y</th>
+            <th>Z</th>
+         </tr>
+
+         <tr>
+            <td id="pcbPID">-</td>
+            <td id="pcbState">-</td>
+            <td id="pcbPC">0</td>
+            <td id="pcbIR">00</td>
+            <td id="pcbAcc">0</td>
+            <td id="pcbX">0</td>
+            <td id="pcbY">0</td>
+            <td id="pcbZ">0</td>
          </tr>
       </table>
    </div>

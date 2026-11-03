@@ -298,8 +298,19 @@ module TSOS {
                     break;
             }
 
-            // Update the CPU display after every instruction.
+            // Keep the PCB synchronized with the CPU.
+            if (_CurrentPCB != null) {
+                _CurrentPCB.pc = this.PC;
+                _CurrentPCB.ir = this.IR;
+                _CurrentPCB.acc = this.Acc;
+                _CurrentPCB.xReg = this.Xreg;
+                _CurrentPCB.yReg = this.Yreg;
+                _CurrentPCB.zFlag = this.Zflag;
+            }
+
+            // Update the CPU and PCB displays after every instruction.
             Control.updateCPUDisplay();
+            Control.updatePCBDisplay();
 
             // TODO: Accumulate CPU usage and profiling statistics here.
             // Do the real work here. Be sure to set this.isExecuting appropriately.
