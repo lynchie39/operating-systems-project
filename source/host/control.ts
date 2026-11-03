@@ -206,6 +206,12 @@ module TSOS {
             (<HTMLButtonElement>document.getElementById("btnHaltOS")).disabled = false;
             (<HTMLButtonElement>document.getElementById("btnReset")).disabled = false;
 
+            // Enable the Single Step button.
+            (<HTMLButtonElement>document.getElementById("btnSingleStep")).disabled = false;
+
+            // Keep the Step button disabled until single-step mode is turned on.
+            (<HTMLButtonElement>document.getElementById("btnStep")).disabled = true;
+
             // Set focus on the OS console display.
             document.getElementById("display").focus();
 
@@ -247,6 +253,48 @@ module TSOS {
         public static hostBtnReset_click(btn): void {
             // Reload the document.
             location.reload();
+        }
+
+        public static hostBtnSingleStep_click(btn): void {
+
+            _SingleStep = !_SingleStep;
+
+            var stepButton =
+                <HTMLButtonElement>document.getElementById("btnStep");
+
+            if (_SingleStep) {
+
+                btn.value = "Single Step: ON";
+
+                stepButton.disabled = false;
+
+                // Make sure an old step request does not carry over.
+                _NextStep = false;
+
+            } else {
+
+                btn.value = "Single Step";
+
+                stepButton.disabled = true;
+
+                // Resume normal execution.
+                _NextStep = false;
+            }
+
+            // Return focus to the console.
+            document.getElementById("display").focus();
+        }
+
+        public static hostBtnStep_click(btn): void {
+
+            if (_SingleStep && _CPU.isExecuting) {
+
+                // Allow exactly one CPU cycle on the next clock pulse.
+                _NextStep = true;
+            }
+
+            // Return focus to the console.
+            document.getElementById("display").focus();
         }
     }
 }

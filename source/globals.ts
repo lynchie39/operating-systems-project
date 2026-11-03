@@ -46,7 +46,7 @@ var _KernelInputQueue: TSOS.Queue = null;
 var _KernelBuffers = null; 
 
 // Standard input and output
-var _StdIn:  TSOS.Console = null; 
+var _StdIn: TSOS.Console = null; 
 var _StdOut: TSOS.Console = null;
 
 // UI
@@ -60,20 +60,22 @@ var _StatusMessage: string = "";
 var _SarcasticMode: boolean = false;
 
 
-
 // MEMORY STUFFFF
 var _Memory: TSOS.Memory;
 var _MemoryAccessor: TSOS.MemoryAccessor;
 var _MemoryManager: TSOS.MemoryManager;
 
-// #16#17#18
-
+// #16 #17 #18
 var _NextPID: number = 0;
 var _CurrentPCB: TSOS.PCB = null;
 
+// #27 Single-step execution
+var _SingleStep: boolean = false;
+var _NextStep: boolean = false;
+
 
 // Global Device Driver Objects - page 12
-var _krnKeyboardDriver: TSOS.DeviceDriverKeyboard  = null;
+var _krnKeyboardDriver: TSOS.DeviceDriverKeyboard = null;
 
 var _hardwareClockID: number = null;
 
@@ -82,5 +84,5 @@ var Glados: any = null;  // This is the function Glados() in glados-ip*.js http:
 var _GLaDOS: any = null; // If the above is linked in, this is the instantiated instance of Glados.
 
 var onDocumentLoad = function() {
-	TSOS.Control.hostInit();
+    TSOS.Control.hostInit();
 };

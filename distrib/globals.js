@@ -48,9 +48,12 @@ var _SarcasticMode = false;
 var _Memory;
 var _MemoryAccessor;
 var _MemoryManager;
-// #16#17#18
+// #16 #17 #18
 var _NextPID = 0;
 var _CurrentPCB = null;
+// #27 Single-step execution
+var _SingleStep = false;
+var _NextStep = false;
 // Global Device Driver Objects - page 12
 var _krnKeyboardDriver = null;
 var _hardwareClockID = null;

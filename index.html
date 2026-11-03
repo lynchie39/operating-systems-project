@@ -10,7 +10,7 @@
    </title>
 
    <!-- Globals CONSTANTS and _Variables. Must included be first. -->
-   <script type="text/javascript" src="distrib/globals.js"></script>
+   <script type="text/javascript" src="distrib/globals.js?v=27"></script>
 
    <!-- Host (Virtual Machine / Hardware Simulation) Routines -->
    <script type="text/javascript" src="distrib/host/control.js"></script>
@@ -25,7 +25,7 @@
    <!-- PCB -->
    <script type="text/javascript" src="distrib/os/pcb.js"></script>
 
-   <!-- Virtual OS Routines: Make sure Kernel code is last, since it needs those above it. -->
+   <!-- Virtual OS Routines -->
    <script type="text/javascript" src="distrib/os/interrupt.js"></script>
    <script type="text/javascript" src="distrib/os/canvastext.js"></script>
    <script type="text/javascript" src="distrib/os/console.js"></script>
@@ -41,7 +41,9 @@
    <script type="text/javascript" src="distrib/utils.js"></script>
 
    <!-- Uncomment the line below to enable GLaDOS testing. -->
-   <script type="text/javascript" src="http://alanclasses.github.io/TSOS/test/glados-ip0.js"></script>
+   <script type="text/javascript"
+           src="http://alanclasses.github.io/TSOS/test/glados-ip0.js">
+   </script>
 </head>
 
 <body onload="onDocumentLoad()">
@@ -49,6 +51,7 @@
 <div id="divMain" style="width:100%;">
 
    <div id="divButtonBar" style="margin:4px;">
+
       <input type="button"
              id="btnStartOS"
              name="brnStartOS"
@@ -74,6 +77,24 @@
              value="Reset"
              tabindex="2"
              onclick="TSOS.Control.hostBtnReset_click(this);">
+
+      <!-- Single-Step Controls -->
+      <input type="button"
+             id="btnSingleStep"
+             class="normal_button"
+             disabled="disabled"
+             value="Single Step"
+             tabindex="3"
+             onclick="TSOS.Control.hostBtnSingleStep_click(this);">
+
+      <input type="button"
+             id="btnStep"
+             class="normal_button"
+             disabled="disabled"
+             value="Step"
+             tabindex="4"
+             onclick="TSOS.Control.hostBtnStep_click(this);">
+
    </div>
 
    <div id="divConsole" style="margin:4px; width:500px; float:left;">
@@ -86,7 +107,7 @@
       <canvas id="display"
               width="500px"
               height="500px"
-              tabindex="3">
+              tabindex="5">
       </canvas>
 
    </div>
@@ -118,7 +139,9 @@
    </div>
 
    <!-- CPU Status Display -->
-   <div id="cpuStatus" style="margin-left:520px; margin-top:12px;">
+   <div id="cpuStatus"
+        style="margin-left:520px; margin-top:12px;">
+
       <h3>CPU</h3>
 
       <table border="1">
@@ -143,7 +166,9 @@
    </div>
 
    <!-- PCB Status Display -->
-   <div id="pcbStatus" style="margin-left:520px; margin-top:12px;">
+   <div id="pcbStatus"
+        style="margin-left:520px; margin-top:12px;">
+
       <h3>PCB</h3>
 
       <table border="1">
@@ -172,16 +197,20 @@
    </div>
 
    <!-- Memory Status Display -->
-   <div id="memoryStatus" style="margin-left:520px; margin-top:12px;">
+   <div id="memoryStatus"
+        style="margin-left:520px; margin-top:12px;">
+
       <h3>Memory</h3>
 
       <div id="memoryTable"
-           style="font-family:monospace;
-                  border:1px solid black;
-                  padding:8px;
-                  width:500px;
-                  height:250px;
-                  overflow-y:scroll;">
+           style="
+               font-family: monospace;
+               border: 1px solid black;
+               padding: 8px;
+               width: 500px;
+               height: 250px;
+               overflow-y: scroll;
+           ">
       </div>
    </div>
 

@@ -113,15 +113,20 @@ module TSOS {
 
             } else if (_CPU.isExecuting) {
 
-                /*
-                   Run exactly one CPU cycle for this hardware
-                   clock pulse.
+                // Normal execution mode.
+                if (!_SingleStep) {
 
-                   This keeps CPU execution synchronized with
-                   the system clock instead of executing the
-                   entire program at once.
-                */
-                _CPU.cycle();
+                    _CPU.cycle();
+
+                // Single-step mode.
+                } else if (_NextStep) {
+
+                    // Run exactly one instruction.
+                    _CPU.cycle();
+
+                    // Require another click before running again.
+                    _NextStep = false;
+                }
 
             } else {
 

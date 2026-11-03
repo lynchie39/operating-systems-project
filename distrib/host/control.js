@@ -158,6 +158,10 @@ var TSOS;
             // Enable Halt and Reset.
             document.getElementById("btnHaltOS").disabled = false;
             document.getElementById("btnReset").disabled = false;
+            // Enable the Single Step button.
+            document.getElementById("btnSingleStep").disabled = false;
+            // Keep the Step button disabled until single-step mode is turned on.
+            document.getElementById("btnStep").disabled = true;
             // Set focus on the OS console display.
             document.getElementById("display").focus();
             // Create and initialize the CPU.
@@ -186,6 +190,32 @@ var TSOS;
         static hostBtnReset_click(btn) {
             // Reload the document.
             location.reload();
+        }
+        static hostBtnSingleStep_click(btn) {
+            _SingleStep = !_SingleStep;
+            var stepButton = document.getElementById("btnStep");
+            if (_SingleStep) {
+                btn.value = "Single Step: ON";
+                stepButton.disabled = false;
+                // Make sure an old step request does not carry over.
+                _NextStep = false;
+            }
+            else {
+                btn.value = "Single Step";
+                stepButton.disabled = true;
+                // Resume normal execution.
+                _NextStep = false;
+            }
+            // Return focus to the console.
+            document.getElementById("display").focus();
+        }
+        static hostBtnStep_click(btn) {
+            if (_SingleStep && _CPU.isExecuting) {
+                // Allow exactly one CPU cycle on the next clock pulse.
+                _NextStep = true;
+            }
+            // Return focus to the console.
+            document.getElementById("display").focus();
         }
     }
     TSOS.Control = Control;
