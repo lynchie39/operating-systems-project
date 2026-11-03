@@ -22,8 +22,10 @@ module TSOS {
 
         public init() {
             var sc: ShellCommand;
+
             //
             // Load the command list.
+            //
 
             // ver
             sc = new ShellCommand(this.shellVer,
@@ -33,26 +35,26 @@ module TSOS {
 
             // date
             sc = new ShellCommand(this.shellDate,
-                                "date",
-                                "- Displays the current date and time.");
+                                  "date",
+                                  "- Displays the current date and time.");
             this.commandList[this.commandList.length] = sc;
 
             // whereami
             sc = new ShellCommand(this.shellWhereAmI,
-                                "whereami",
-                                "- Displays your current location.");
+                                  "whereami",
+                                  "- Displays your current location.");
             this.commandList[this.commandList.length] = sc;
 
             // fortune
             sc = new ShellCommand(this.shellFortune,
-                                "fortune",
-                                "- Displays a random ClynchOS fortune.");
+                                  "fortune",
+                                  "- Displays a random ClynchOS fortune.");
             this.commandList[this.commandList.length] = sc;
 
             // status
             sc = new ShellCommand(this.shellStatus,
-                                "status",
-                                "<string> - Sets the current status message.");
+                                  "status",
+                                  "<string> - Sets the current status message.");
             this.commandList[this.commandList.length] = sc;
 
             // help
@@ -121,8 +123,6 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
-
-
             // ps  - list the running processes and their IDs
             // kill <id> - kills the specified process id.
 
@@ -136,22 +136,23 @@ module TSOS {
 
         public handleInput(buffer) {
             _Kernel.krnTrace("Shell Command~" + buffer);
+
             //
             // Parse the input...
             //
             var userCommand = this.parseInput(buffer);
+
             // ... and assign the command and args to local variables.
             var cmd = userCommand.command;
             var args = userCommand.args;
+
             //
             // Determine the command and execute it.
             //
-            // TypeScript/JavaScript may not support associative arrays in all browsers so we have to iterate over the
-            // command list in attempt to find a match. 
-            // TODO: Is there a better way? Probably. Someone work it out and tell me in class.
             var index: number = 0;
             var found: boolean = false;
             var fn = undefined;
+
             while (!found && index < this.commandList.length) {
                 if (this.commandList[index].command === cmd) {
                     found = true;
@@ -160,69 +161,62 @@ module TSOS {
                     ++index;
                 }
             }
+
             if (found) {
-                this.execute(fn, args);  // Note that args is always supplied, though it might be empty.
+                this.execute(fn, args);
             } else {
-                // It's not found, so check for curses and apologies before declaring the command invalid.
-                if (this.curses.indexOf("[" + Utils.rot13(cmd) + "]") >= 0) {     // Check for curses.
+                if (this.curses.indexOf("[" + Utils.rot13(cmd) + "]") >= 0) {
                     this.execute(this.shellCurse);
-                } else if (this.apologies.indexOf("[" + cmd + "]") >= 0) {        // Check for apologies.
+                } else if (this.apologies.indexOf("[" + cmd + "]") >= 0) {
                     this.execute(this.shellApology);
-                } else { // It's just a bad command. {
+                } else {
                     this.execute(this.shellInvalidCommand);
                 }
             }
         }
 
-        // Note: args is an optional parameter, ergo the ? which allows TypeScript to understand that.
         public execute(fn, args?) {
-            // We just got a command, so advance the line...
             _StdOut.advanceLine();
-            // ... call the command function passing in the args with some über-cool functional programming ...
+
             fn(args);
-            // Check to see if we need to advance the line again
+
             if (_StdOut.currentXPosition > 0) {
                 _StdOut.advanceLine();
             }
-            // ... and finally write the prompt again.
+
             this.putPrompt();
         }
 
         public parseInput(buffer: string): UserCommand {
             var retVal = new UserCommand();
 
-            // 1. Remove leading and trailing spaces.
             buffer = Utils.trim(buffer);
-
-            // 2. Lower-case it.
             buffer = buffer.toLowerCase();
 
-            // 3. Separate on spaces so we can determine the command and command-line args, if any.
             var tempList = buffer.split(" ");
+            var cmd = tempList.shift();
 
-            // 4. Take the first (zeroth) element and use that as the command.
-            var cmd = tempList.shift();  // Yes, you can do that to an array in JavaScript. See the Queue class.
-            // 4.1 Remove any left-over spaces.
             cmd = Utils.trim(cmd);
-            // 4.2 Record it in the return value.
             retVal.command = cmd;
 
-            // 5. Now create the args array from what's left.
             for (var i in tempList) {
                 var arg = Utils.trim(tempList[i]);
+
                 if (arg != "") {
                     retVal.args[retVal.args.length] = tempList[i];
                 }
             }
+
             return retVal;
         }
 
         //
-        // Shell Command Functions. Kinda not part of Shell() class exactly, but
-        // called from here, so kept here to avoid violating the law of least astonishment.
+        // Shell Command Functions.
         //
+
         public shellInvalidCommand() {
             _StdOut.putText("Invalid Command. ");
+
             if (_SarcasticMode) {
                 _StdOut.putText("Unbelievable. You, [subject name here],");
                 _StdOut.advanceLine();
@@ -240,42 +234,39 @@ module TSOS {
         }
 
         public shellApology() {
-           if (_SarcasticMode) {
-              _StdOut.putText("I think we can put our differences behind us.");
-              _StdOut.advanceLine();
-              _StdOut.putText("For science . . . You monster.");
-              _SarcasticMode = false;
-           } else {
-              _StdOut.putText("For what?");
-           }
+            if (_SarcasticMode) {
+                _StdOut.putText("I think we can put our differences behind us.");
+                _StdOut.advanceLine();
+                _StdOut.putText("For science . . . You monster.");
+                _SarcasticMode = false;
+            } else {
+                _StdOut.putText("For what?");
+            }
         }
 
-        // Although args is unused in some of these functions, it is always provided in the 
-        // actual parameter list when this function is called, so I feel like we need it.
-
         public shellVer(args: string[]) {
-               _StdOut.putText("ClynchOS version 1.0");
+            _StdOut.putText("ClynchOS version 1.0");
         }
 
         public shellDate(args: string[]) {
-                _StdOut.putText(new Date().toString());
+            _StdOut.putText(new Date().toString());
         }
 
         public shellWhereAmI(args: string[]) {
-                _StdOut.putText("Location: Marist University, Poughkeepsie, NY");
-            }
+            _StdOut.putText("Location: Marist University, Poughkeepsie, NY");
+        }
 
         public shellFortune(args: string[]) {
-                var fortunes = [
-                    "ClynchOS says: trust the kernel.",
-                    "Have you tried turning it off and on again?",
-                    "CRITIAL SYSTEM FAILURE -- CODE: ID10T",
-                    "Your process is feeling lucky today."
-                ];
+            var fortunes = [
+                "ClynchOS says: trust the kernel.",
+                "Have you tried turning it off and on again?",
+                "CRITIAL SYSTEM FAILURE -- CODE: ID10T",
+                "Your process is feeling lucky today."
+            ];
 
-                var index = Math.floor(Math.random() * fortunes.length);
-                _StdOut.putText(fortunes[index]);
-            }
+            var index = Math.floor(Math.random() * fortunes.length);
+            _StdOut.putText(fortunes[index]);
+        }
 
         public shellStatus(args: string[]) {
             if (args.length > 0) {
@@ -292,61 +283,79 @@ module TSOS {
                 _StdOut.putText("Usage: status <message>");
             }
         }
-        
+
         public shellHelp(args: string[]) {
             _StdOut.putText("Commands:");
+
             for (var i in _OsShell.commandList) {
                 _StdOut.advanceLine();
-                _StdOut.putText("  " + _OsShell.commandList[i].command + " " + _OsShell.commandList[i].description);
+                _StdOut.putText(
+                    "  " +
+                    _OsShell.commandList[i].command +
+                    " " +
+                    _OsShell.commandList[i].description
+                );
             }
         }
 
         public shellShutdown(args: string[]) {
-             _StdOut.putText("Shutting down...");
-             // Call Kernel shutdown routine.
+            _StdOut.putText("Shutting down...");
             _Kernel.krnShutdown();
-            // TODO: Stop the final prompt from being displayed. If possible. Not a high priority. (Damn OCD!)
         }
 
-        public shellCls(args: string[]) {         
-            _StdOut.clearScreen();     
+        public shellCls(args: string[]) {
+            _StdOut.clearScreen();
             _StdOut.resetXY();
         }
 
         public shellMan(args: string[]) {
             if (args.length > 0) {
                 var topic = args[0];
+
                 switch (topic) {
                     case "help":
-                        _StdOut.putText("Help displays a list of (hopefully) valid commands.");
+                        _StdOut.putText(
+                            "Help displays a list of (hopefully) valid commands."
+                        );
                         break;
-                    // TODO: Make descriptive MANual page entries for the the rest of the shell commands here.
+
                     default:
-                        _StdOut.putText("No manual entry for " + args[0] + ".");
+                        _StdOut.putText(
+                            "No manual entry for " + args[0] + "."
+                        );
                 }
             } else {
-                _StdOut.putText("Usage: man <topic>  Please supply a topic.");
+                _StdOut.putText(
+                    "Usage: man <topic>  Please supply a topic."
+                );
             }
         }
 
         public shellTrace(args: string[]) {
             if (args.length > 0) {
                 var setting = args[0];
+
                 switch (setting) {
                     case "on":
                         if (_Trace && _SarcasticMode) {
-                            _StdOut.putText("Trace is already on, doofus.");
+                            _StdOut.putText(
+                                "Trace is already on, doofus."
+                            );
                         } else {
                             _Trace = true;
                             _StdOut.putText("Trace ON");
                         }
                         break;
+
                     case "off":
                         _Trace = false;
                         _StdOut.putText("Trace OFF");
                         break;
+
                     default:
-                        _StdOut.putText("Invalid arguement.  Usage: trace <on | off>.");
+                        _StdOut.putText(
+                            "Invalid arguement.  Usage: trace <on | off>."
+                        );
                 }
             } else {
                 _StdOut.putText("Usage: trace <on | off>");
@@ -355,10 +364,16 @@ module TSOS {
 
         public shellRot13(args: string[]) {
             if (args.length > 0) {
-                // Requires Utils.ts for rot13() function.
-                _StdOut.putText(args.join(' ') + " = '" + Utils.rot13(args.join(' ')) +"'");
+                _StdOut.putText(
+                    args.join(' ') +
+                    " = '" +
+                    Utils.rot13(args.join(' ')) +
+                    "'"
+                );
             } else {
-                _StdOut.putText("Usage: rot13 <string>  Please supply a string.");
+                _StdOut.putText(
+                    "Usage: rot13 <string>  Please supply a string."
+                );
             }
         }
 
@@ -366,17 +381,22 @@ module TSOS {
             if (args.length > 0) {
                 _OsShell.promptStr = args[0];
             } else {
-                _StdOut.putText("Usage: prompt <string>  Please supply a string.");
+                _StdOut.putText(
+                    "Usage: prompt <string>  Please supply a string."
+                );
             }
         }
 
         public shellBSOD(args: string[]) {
-            _Kernel.krnTrapError("Test BSOD triggered by user.");
+            _Kernel.krnTrapError(
+                "Test BSOD triggered by user."
+            );
         }
 
         public shellLoad(args: string[]) {
             var input =
-                (<HTMLInputElement>document.getElementById("taProgramInput")).value.trim();
+                (<HTMLInputElement>document.getElementById("taProgramInput"))
+                    .value.trim();
 
             var validHex = /^[0-9a-fA-F\s]+$/;
 
@@ -384,13 +404,17 @@ module TSOS {
                 _StdOut.putText("No program entered.");
 
             } else if (!validHex.test(input)) {
-                _StdOut.putText("Invalid program. Only hexadecimal digits and spaces are allowed.");
+                _StdOut.putText(
+                    "Invalid program. Only hexadecimal digits and spaces are allowed."
+                );
 
             } else {
                 var program = input.split(/\s+/);
 
                 if (program.length > 256) {
-                    _StdOut.putText("Program is too large. Maximum size is 256 bytes.");
+                    _StdOut.putText(
+                        "Program is too large. Maximum size is 256 bytes."
+                    );
                     return;
                 }
 
@@ -401,6 +425,9 @@ module TSOS {
                 // Load program into memory starting at $0000.
                 _MemoryManager.loadProgram(program);
 
+                // Update the memory display after loading.
+                Control.updateMemoryDisplay();
+
                 // Assign a PID.
                 var pid = _NextPID;
                 _NextPID++;
@@ -408,8 +435,13 @@ module TSOS {
                 // Create a PCB for the loaded process.
                 _CurrentPCB = new PCB(pid);
 
+                // Update the PCB display.
+                Control.updatePCBDisplay();
+
                 // Display the PID.
-                _StdOut.putText("Program loaded. PID: " + pid);
+                _StdOut.putText(
+                    "Program loaded. PID: " + pid
+                );
             }
         }
 
@@ -428,7 +460,9 @@ module TSOS {
             }
 
             if (_CurrentPCB == null || _CurrentPCB.pid !== pid) {
-                _StdOut.putText("PID " + pid + " not found.");
+                _StdOut.putText(
+                    "PID " + pid + " not found."
+                );
                 return;
             }
 
@@ -442,10 +476,15 @@ module TSOS {
 
             _CurrentPCB.state = "Running";
 
+            // Update the PCB display immediately.
+            Control.updatePCBDisplay();
+
             // Begin execution.
             _CPU.isExecuting = true;
 
-            _StdOut.putText("Running PID " + pid);
+            _StdOut.putText(
+                "Running PID " + pid
+            );
         }
     }
 }

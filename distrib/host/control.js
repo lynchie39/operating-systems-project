@@ -22,23 +22,18 @@ var TSOS;
     class Control {
         static hostInit() {
             // This is called from index.html's onLoad event via the onDocumentLoad function pointer.
-            // Get a global reference to the canvas.  TODO: Should we move this stuff into a Display Device Driver?
+            // Get a global reference to the canvas.
             _Canvas = document.getElementById('display');
             // Get a global reference to the drawing context.
             _DrawingContext = _Canvas.getContext("2d");
-            // Enable the added-in canvas text functions (see canvastext.ts for provenance and details).
+            // Enable the added-in canvas text functions.
             TSOS.CanvasTextFunctions.enable(_DrawingContext);
             // Clear the log text box.
-            // Use the TypeScript cast to HTMLInputElement
             document.getElementById("taHostLog").value = "";
             // Set focus on the start button.
-            // Use the TypeScript cast to HTMLInputElement
             document.getElementById("btnStartOS").focus();
-            // Check for our testing and enrichment core, which
-            // may be referenced here (from index.html) as function Glados().
+            // Check for our testing and enrichment core.
             if (typeof Glados === "function") {
-                // function Glados() is here, so instantiate Her into
-                // the global (and properly capitalized) _GLaDOS variable.
                 _GLaDOS = new Glados();
                 _GLaDOS.init();
             }
@@ -69,7 +64,6 @@ var TSOS;
             // Update the log console.
             var taLog = document.getElementById("taHostLog");
             taLog.value = str + taLog.value;
-            // TODO in the future: Optionally update a log database or some streaming service.
         }
         static updateCPUDisplay() {
             var pc = document.getElementById("cpuPC");
@@ -134,29 +128,52 @@ var TSOS;
                 z.innerHTML = _CurrentPCB.zFlag.toString();
             }
         }
+        static updateMemoryDisplay() {
+            var memoryTable = document.getElementById("memoryTable");
+            if (!memoryTable || !_Memory) {
+                return;
+            }
+            var output = "";
+            for (var i = 0; i < 256; i += 8) {
+                var address = i
+                    .toString(16)
+                    .toUpperCase();
+                while (address.length < 3) {
+                    address = "0" + address;
+                }
+                output += "0x" + address + ": ";
+                for (var j = 0; j < 8; j++) {
+                    output += _Memory.memory[i + j] + " ";
+                }
+                output += "<br>";
+            }
+            memoryTable.innerHTML = output;
+        }
         //
         // Host Events
         //
         static hostBtnStartOS_click(btn) {
-            // Disable the (passed-in) start button...
+            // Disable the start button.
             btn.disabled = true;
-            // .. enable the Halt and Reset buttons ...
+            // Enable Halt and Reset.
             document.getElementById("btnHaltOS").disabled = false;
             document.getElementById("btnReset").disabled = false;
-            // .. set focus on the OS console display ...
+            // Set focus on the OS console display.
             document.getElementById("display").focus();
-            // ... Create and initialize the CPU (because it's part of the hardware)  ...
+            // Create and initialize the CPU.
             _CPU = new TSOS.Cpu();
             _CPU.init();
-            // Update the CPU display with the initialized values.
+            // Update the CPU display.
             Control.updateCPUDisplay();
-            // Update the PCB display if a PCB exists.
+            // Update the PCB display if one exists.
             Control.updatePCBDisplay();
-            // ... then set the host clock pulse ...
+            // Set the host clock pulse.
             _hardwareClockID = setInterval(TSOS.Devices.hostClockPulse, CPU_CLOCK_INTERVAL);
-            // .. and call the OS Kernel Bootstrap routine.
+            // Call the OS Kernel Bootstrap routine.
             _Kernel = new TSOS.Kernel();
             _Kernel.krnBootstrap();
+            // Show initialized memory.
+            Control.updateMemoryDisplay();
         }
         static hostBtnHaltOS_click(btn) {
             Control.hostLog("Emergency halt", "host");
@@ -165,10 +182,9 @@ var TSOS;
             _Kernel.krnShutdown();
             // Stop the interval that's simulating our clock pulse.
             clearInterval(_hardwareClockID);
-            // TODO: Is there anything else we need to do here?
         }
         static hostBtnReset_click(btn) {
-            // The easiest and most thorough way to do this is to reload (not refresh) the document.
+            // Reload the document.
             location.reload();
         }
     }
