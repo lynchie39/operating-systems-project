@@ -173,7 +173,7 @@ module TSOS {
 
             var output = "";
 
-            for (var i = 0; i < 256; i += 8) {
+            for (var i = 0; i < 768; i += 8) {
 
                 var address = i
                     .toString(16)
