@@ -82,6 +82,9 @@ var _CurrentPCB: TSOS.PCB = null;
 // Keep all loaded processes instead of replacing the previous PCB.
 var _ResidentList: TSOS.PCB[] = [];
 
+// Processes waiting to run.
+var _ReadyQueue: TSOS.Queue = new TSOS.Queue();
+
 
 // #27 Single-step execution.
 var _SingleStep: boolean = false;
