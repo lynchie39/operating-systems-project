@@ -162,6 +162,14 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // kill
+            sc = new ShellCommand(
+                this.shellKill,
+                "kill",
+                "<pid> - Terminates the specified process."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             this.putPrompt();
         }
 
@@ -668,7 +676,6 @@ module TSOS {
                     program[i].toUpperCase();
             }
 
-            // Find and load into an available partition.
             var partition =
                 _MemoryManager.loadProgram(
                     program
@@ -693,13 +700,11 @@ module TSOS {
                     partition
                 );
 
-            // Assign a unique PID.
             var pid =
                 _NextPID;
 
             _NextPID++;
 
-            // Create the PCB with its memory information.
             var pcb =
                 new PCB(
                     pid,
@@ -715,12 +720,10 @@ module TSOS {
                     limit
                 );
 
-            // Store the PCB in the resident list.
             _ResidentList.push(
                 pcb
             );
 
-            // Keep this for the existing display code.
             _CurrentPCB =
                 pcb;
 
@@ -793,8 +796,6 @@ module TSOS {
             _CurrentPCB =
                 pcb;
 
-            // For now the CPU still runs one process at a time.
-            // Part Three scheduling comes next.
             _CPU.PC =
                 _CurrentPCB.pc;
 
@@ -868,7 +869,6 @@ module TSOS {
 
         public shellClearMem(args: string[]) {
 
-            // Do not clear memory while a program is executing.
             if (_CPU.isExecuting) {
 
                 _StdOut.putText(
@@ -878,20 +878,118 @@ module TSOS {
                 return;
             }
 
-            // Clear all 768 bytes and free all partitions.
             _MemoryManager.clearMemory();
 
-            // Remove all loaded processes.
             _ResidentList = [];
 
-            // No process is currently selected.
             _CurrentPCB = null;
 
-            // Refresh the memory display.
             Control.updateMemoryDisplay();
 
             _StdOut.putText(
                 "Memory cleared."
+            );
+        }
+
+        public shellKill(args: string[]) {
+
+            if (args.length < 1) {
+
+                _StdOut.putText(
+                    "Usage: kill <pid>"
+                );
+
+                return;
+            }
+
+            var pid =
+                parseInt(
+                    args[0]
+                );
+
+            if (isNaN(pid)) {
+
+                _StdOut.putText(
+                    "Invalid PID."
+                );
+
+                return;
+            }
+
+            var pcb: PCB = null;
+
+            for (
+                var i = 0;
+                i < _ResidentList.length;
+                i++
+            ) {
+
+                if (
+                    _ResidentList[i].pid === pid
+                ) {
+
+                    pcb =
+                        _ResidentList[i];
+
+                    break;
+                }
+            }
+
+            if (pcb == null) {
+
+                _StdOut.putText(
+                    "PID " +
+                    pid +
+                    " not found."
+                );
+
+                return;
+            }
+
+            if (
+                pcb.state === "Terminated"
+            ) {
+
+                _StdOut.putText(
+                    "PID " +
+                    pid +
+                    " is already terminated."
+                );
+
+                return;
+            }
+
+            if (
+                _CurrentPCB != null &&
+                _CurrentPCB.pid === pid &&
+                _CPU.isExecuting
+            ) {
+
+                _CPU.isExecuting =
+                    false;
+            }
+
+            pcb.state =
+                "Terminated";
+
+            _MemoryManager.clearPartition(
+                pcb.partition
+            );
+
+            Control.updateMemoryDisplay();
+
+            if (
+                _CurrentPCB != null &&
+                _CurrentPCB.pid === pid
+            ) {
+
+                Control.updatePCBDisplay();
+            }
+
+            _StdOut.putText(
+                "PID " +
+                pid +
+                " terminated."
             );
         }
     }
