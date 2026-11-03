@@ -13,13 +13,13 @@ module TSOS {
         //
         // OS Startup and Shutdown Routines
         //
-        public krnBootstrap() {      // Page 8. {
-            Control.hostLog("bootstrap", "host");  // Use hostLog because we ALWAYS want this, even if _Trace is off.
+        public krnBootstrap() {
+            Control.hostLog("bootstrap", "host");
 
             // Initialize our global queues.
-            _KernelInterruptQueue = new Queue();  // A (currently) non-priority queue for interrupt requests (IRQs).
-            _KernelBuffers = new Array();         // Buffers... for the kernel.
-            _KernelInputQueue = new Queue();      // Where device input lands before being processed out somewhere.
+            _KernelInterruptQueue = new Queue();
+            _KernelBuffers = new Array();
+            _KernelInputQueue = new Queue();
 
             // MEMORY IS BELOW ------
 
@@ -34,33 +34,34 @@ module TSOS {
             _MemoryManager = new MemoryManager();
 
             // Initialize the console.
-            _Console = new Console();             // The command line interface / console I/O device.
+            _Console = new Console();
             _Console.init();
 
             // Initialize standard input and output to the _Console.
-            _StdIn  = _Console;
+            _StdIn = _Console;
             _StdOut = _Console;
 
-            // Load the Keyboard Device Driver
+            // Load the Keyboard Device Driver.
             this.krnTrace("Loading the keyboard device driver.");
-            _krnKeyboardDriver = new DeviceDriverKeyboard();     // Construct it.
-            _krnKeyboardDriver.driverEntry();                    // Call the driverEntry() initialization routine.
+
+            _krnKeyboardDriver = new DeviceDriverKeyboard();
+            _krnKeyboardDriver.driverEntry();
+
             this.krnTrace(_krnKeyboardDriver.status);
 
             //
             // ... more?
             //
 
-            // Enable the OS Interrupts.  (Not the CPU clock interrupt, as that is done in the hardware sim.)
+            // Enable the OS Interrupts.
             this.krnTrace("Enabling the interrupts.");
             this.krnEnableInterrupts();
 
             // Launch the shell.
             this.krnTrace("Creating and Launching the shell.");
+
             _OsShell = new Shell();
             _OsShell.init();
-
-            
 
             // Finally, initiate student testing protocol.
             if (_GLaDOS) {
@@ -70,38 +71,64 @@ module TSOS {
 
         public krnShutdown() {
             this.krnTrace("begin shutdown OS");
-            // TODO: Check for running processes.  If there are some, alert and stop. Else...
-            // ... Disable the Interrupts.
+
+            // TODO: Check for running processes.
+            // If there are some, alert and stop. Else...
+
+            // Disable the Interrupts.
             this.krnTrace("Disabling the interrupts.");
             this.krnDisableInterrupts();
+
             //
             // Unload the Device Drivers?
             // More?
             //
+
             this.krnTrace("end shutdown OS");
         }
 
-
         public krnOnCPUClockPulse() {
-            /* This gets called from the host hardware simulation every time there is a hardware clock pulse.
-               This is NOT the same as a TIMER, which causes an interrupt and is handled like other interrupts.
-               This, on the other hand, is the clock pulse from the hardware / VM / host that tells the kernel
-               that it has to look for interrupts and process them if it finds any.                          
+            /*
+               This gets called from the host hardware simulation
+               every time there is a hardware clock pulse.
+
+               This is NOT the same as a TIMER, which causes an
+               interrupt and is handled like other interrupts.
+
+               The hardware clock pulse tells the kernel to check
+               for interrupts and, if the CPU is executing,
+               perform one CPU cycle.
             */
 
-            // Check for an interrupt, if there are any. Page 560
+            // Check for an interrupt first.
             if (_KernelInterruptQueue.getSize() > 0) {
+
                 // Process the first interrupt on the interrupt queue.
-                // TODO (maybe): Implement a priority queue based on the IRQ number/id to enforce interrupt priority.
                 var interrupt = _KernelInterruptQueue.dequeue();
-                this.krnInterruptHandler(interrupt.irq, interrupt.params);
-            } else if (_CPU.isExecuting) { // If there are no interrupts then run one CPU cycle if there is anything being processed.
+
+                this.krnInterruptHandler(
+                    interrupt.irq,
+                    interrupt.params
+                );
+
+            } else if (_CPU.isExecuting) {
+
+                /*
+                   Run exactly one CPU cycle for this hardware
+                   clock pulse.
+
+                   This keeps CPU execution synchronized with
+                   the system clock instead of executing the
+                   entire program at once.
+                */
                 _CPU.cycle();
-            } else {                       // If there are no interrupts and there is nothing being executed then just be idle.
+
+            } else {
+
+                // No interrupt and no process executing.
                 this.krnTrace("Idle");
             }
         }
-
 
         //
         // Interrupt Handling
@@ -109,45 +136,53 @@ module TSOS {
         public krnEnableInterrupts() {
             // Keyboard
             Devices.hostEnableKeyboardInterrupt();
+
             // Put more here.
         }
 
         public krnDisableInterrupts() {
             // Keyboard
             Devices.hostDisableKeyboardInterrupt();
+
             // Put more here.
         }
 
         public krnInterruptHandler(irq, params) {
-            // This is the Interrupt Handler Routine.  See pages 8 and 560.
-            // Trace our entrance here so we can compute Interrupt Latency by analyzing the log file later on. Page 766.
+            // Trace our entrance here so we can compute
+            // Interrupt Latency by analyzing the log file later on.
             this.krnTrace("Handling IRQ~" + irq);
 
-            // Invoke the requested Interrupt Service Routine via Switch/Case rather than an Interrupt Vector.
-            // TODO: Consider using an Interrupt Vector in the future.
-            // Note: There is no need to "dismiss" or acknowledge the interrupts in our design here.
-            //       Maybe the hardware simulation will grow to support/require that in the future.
+            // Invoke the requested Interrupt Service Routine.
             switch (irq) {
+
                 case TIMER_IRQ:
-                    this.krnTimerISR();               // Kernel built-in routine for timers (not the clock).
+                    this.krnTimerISR();
                     break;
+
                 case KEYBOARD_IRQ:
-                    _krnKeyboardDriver.isr(params);   // Kernel mode device driver
+                    _krnKeyboardDriver.isr(params);
                     _StdIn.handleInput();
                     break;
+
                 default:
-                    this.krnTrapError("Invalid Interrupt Request. irq=" + irq + " params=[" + params + "]");
+                    this.krnTrapError(
+                        "Invalid Interrupt Request. irq=" +
+                        irq +
+                        " params=[" +
+                        params +
+                        "]"
+                    );
             }
         }
 
         public krnTimerISR() {
-            // The built-in TIMER (not clock) Interrupt Service Routine (as opposed to an ISR coming from a device driver). {
-            // Check multiprogramming parameters and enforce quanta here. Call the scheduler / context switch here if necessary.
-            // Or do it elsewhere in the Kernel. We don't really need this.
+            // The built-in TIMER Interrupt Service Routine.
+            // Check multiprogramming parameters and enforce
+            // quanta here when scheduling is implemented.
         }
 
         //
-        // System Calls... that generate software interrupts via tha Application Programming Interface library routines.
+        // System Calls...
         //
         // Some ideas:
         // - ReadConsole
@@ -161,32 +196,50 @@ module TSOS {
         // - WriteFile
         // - CloseFile
 
-
         //
         // OS Utility Routines
         //
         public krnTrace(msg: string) {
-             // Check globals to see if trace is set ON.  If so, then (maybe) log the message.
-             if (_Trace) {
+
+            if (_Trace) {
+
                 if (msg === "Idle") {
-                    // We can't log every idle clock pulse because it would quickly lag the browser quickly.
+
+                    // We can't log every idle clock pulse because
+                    // it would quickly lag the browser.
                     if (_OSclock % 10 == 0) {
-                        // Check the CPU_CLOCK_INTERVAL in globals.ts for an
-                        // idea of the tick rate and adjust this line accordingly.
-                        Control.hostLog(msg, "OS");
+
+                        Control.hostLog(
+                            msg,
+                            "OS"
+                        );
                     }
+
                 } else {
-                    Control.hostLog(msg, "OS");
+
+                    Control.hostLog(
+                        msg,
+                        "OS"
+                    );
                 }
-             }
+            }
         }
 
         public krnTrapError(msg) {
-            Control.hostLog("OS ERROR - TRAP: " + msg);
+
+            Control.hostLog(
+                "OS ERROR - TRAP: " + msg
+            );
 
             // Display a BSOD-style error screen on the console.
             _DrawingContext.fillStyle = "blue";
-            _DrawingContext.fillRect(0, 0, _Canvas.width, _Canvas.height);
+
+            _DrawingContext.fillRect(
+                0,
+                0,
+                _Canvas.width,
+                _Canvas.height
+            );
 
             _DrawingContext.fillStyle = "white";
 
