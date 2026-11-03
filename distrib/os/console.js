@@ -111,12 +111,25 @@ var TSOS;
                         this.putText(this.buffer);
                     }
                 }
+                else if (chr === String.fromCharCode(3)) { // Ctrl-C
+                    if (_CPU.isExecuting) {
+                        _CPU.isExecuting = false;
+                        if (_CurrentPCB != null) {
+                            _CurrentPCB.state = "Terminated";
+                        }
+                        _NextStep = false;
+                        this.advanceLine();
+                        this.putText("Program terminated by Ctrl-C.");
+                        TSOS.Control.updateCPUDisplay();
+                        TSOS.Control.updatePCBDisplay();
+                        this.advanceLine();
+                        _OsShell.putPrompt();
+                    }
+                }
                 else {
                     this.putText(chr);
                     this.buffer += chr;
                 }
-                // TODO: Add a case for Ctrl-C that would allow the user
-                // to break the current program.
             }
         }
         putText(text) {

@@ -29,33 +29,52 @@ module TSOS {
         public static hostClockPulse(): void {
             // Increment the hardware (host) clock.
             _OSclock++;
+
             // Call the kernel clock pulse event handler.
             _Kernel.krnOnCPUClockPulse();
         }
 
         //
-        // Keyboard Interrupt, a HARDWARE Interrupt Request. (See pages 560-561 in our text book.)
+        // Keyboard Interrupt, a HARDWARE Interrupt Request.
         //
         public static hostEnableKeyboardInterrupt(): void {
-            // Listen for key press (keydown, actually) events in the Document
-            // and call the simulation processor, which will in turn call the
-            // OS interrupt handler.
-            document.addEventListener("keydown", Devices.hostOnKeypress, false);
+            // Listen for key press events in the Document.
+            document.addEventListener(
+                "keydown",
+                Devices.hostOnKeypress,
+                false
+            );
         }
 
         public static hostDisableKeyboardInterrupt(): void {
-            document.removeEventListener("keydown", Devices.hostOnKeypress, false);
+            document.removeEventListener(
+                "keydown",
+                Devices.hostOnKeypress,
+                false
+            );
         }
 
         public static hostOnKeypress(event): void {
-            // The canvas element CAN receive focus if you give it a tab index, which we have.
-            // Check that we are processing keystrokes only from the canvas's id (as set in index.html).
+            // Only process keystrokes when the canvas has focus.
             if (event.target.id === "display") {
+
                 event.preventDefault();
-                // Note the pressed key code in the params (Mozilla-specific).
-                var params = new Array(event.which, event.shiftKey);
-                // Enqueue this interrupt on the kernel interrupt queue so that it gets to the Interrupt handler.
-                _KernelInterruptQueue.enqueue(new Interrupt(KEYBOARD_IRQ, params));
+
+                // Pass key code, Shift state, and Ctrl state
+                // to the keyboard device driver.
+                var params = new Array(
+                    event.which,
+                    event.shiftKey,
+                    event.ctrlKey
+                );
+
+                // Enqueue the keyboard interrupt.
+                _KernelInterruptQueue.enqueue(
+                    new Interrupt(
+                        KEYBOARD_IRQ,
+                        params
+                    )
+                );
             }
         }
     }

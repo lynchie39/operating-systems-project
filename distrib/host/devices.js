@@ -30,25 +30,23 @@ var TSOS;
             _Kernel.krnOnCPUClockPulse();
         }
         //
-        // Keyboard Interrupt, a HARDWARE Interrupt Request. (See pages 560-561 in our text book.)
+        // Keyboard Interrupt, a HARDWARE Interrupt Request.
         //
         static hostEnableKeyboardInterrupt() {
-            // Listen for key press (keydown, actually) events in the Document
-            // and call the simulation processor, which will in turn call the
-            // OS interrupt handler.
+            // Listen for key press events in the Document.
             document.addEventListener("keydown", Devices.hostOnKeypress, false);
         }
         static hostDisableKeyboardInterrupt() {
             document.removeEventListener("keydown", Devices.hostOnKeypress, false);
         }
         static hostOnKeypress(event) {
-            // The canvas element CAN receive focus if you give it a tab index, which we have.
-            // Check that we are processing keystrokes only from the canvas's id (as set in index.html).
+            // Only process keystrokes when the canvas has focus.
             if (event.target.id === "display") {
                 event.preventDefault();
-                // Note the pressed key code in the params (Mozilla-specific).
-                var params = new Array(event.which, event.shiftKey);
-                // Enqueue this interrupt on the kernel interrupt queue so that it gets to the Interrupt handler.
+                // Pass key code, Shift state, and Ctrl state
+                // to the keyboard device driver.
+                var params = new Array(event.which, event.shiftKey, event.ctrlKey);
+                // Enqueue the keyboard interrupt.
                 _KernelInterruptQueue.enqueue(new TSOS.Interrupt(KEYBOARD_IRQ, params));
             }
         }
