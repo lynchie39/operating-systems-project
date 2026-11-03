@@ -146,6 +146,14 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // runall
+            sc = new ShellCommand(
+                this.shellRunAll,
+                "runall",
+                "- Runs all loaded processes."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // ps
             sc = new ShellCommand(
                 this.shellPs,
@@ -736,6 +744,7 @@ module TSOS {
                 pcb;
 
             Control.updateMemoryDisplay();
+
             Control.updatePCBDisplay();
 
             _StdOut.putText(
@@ -801,6 +810,19 @@ module TSOS {
                 return;
             }
 
+            if (
+                pcb.state === "Terminated"
+            ) {
+
+                _StdOut.putText(
+                    "PID " +
+                    pid +
+                    " is terminated."
+                );
+
+                return;
+            }
+
             _CurrentPCB =
                 pcb;
 
@@ -833,6 +855,95 @@ module TSOS {
             _StdOut.putText(
                 "Running PID " +
                 pid
+            );
+        }
+
+        public shellRunAll(args: string[]) {
+
+            if (_CPU.isExecuting) {
+
+                _StdOut.putText(
+                    "A process is already running."
+                );
+
+                return;
+            }
+
+            // Start with a fresh Ready Queue.
+            _ReadyQueue =
+                new TSOS.Queue();
+
+            var readyCount =
+                0;
+
+            // Add every runnable resident process.
+            for (
+                var i = 0;
+                i < _ResidentList.length;
+                i++
+            ) {
+
+                var pcb =
+                    _ResidentList[i];
+
+                if (
+                    pcb.state !== "Terminated"
+                ) {
+
+                    pcb.state =
+                        "Ready";
+
+                    _ReadyQueue.enqueue(
+                        pcb
+                    );
+
+                    readyCount++;
+                }
+            }
+
+            if (
+                readyCount === 0
+            ) {
+
+                _StdOut.putText(
+                    "No runnable processes found."
+                );
+
+                return;
+            }
+
+            // Start the first process.
+            _CurrentPCB =
+                _ReadyQueue.dequeue();
+
+            _CurrentPCB.state =
+                "Running";
+
+            _CPU.PC =
+                _CurrentPCB.pc;
+
+            _CPU.Acc =
+                _CurrentPCB.acc;
+
+            _CPU.Xreg =
+                _CurrentPCB.xReg;
+
+            _CPU.Yreg =
+                _CurrentPCB.yReg;
+
+            _CPU.Zflag =
+                _CurrentPCB.zFlag;
+
+            _CPU.IR =
+                _CurrentPCB.ir;
+
+            _CPU.isExecuting =
+                true;
+
+            Control.updatePCBDisplay();
+
+            _StdOut.putText(
+                "Running all processes."
             );
         }
 
@@ -889,6 +1000,9 @@ module TSOS {
             _MemoryManager.clearMemory();
 
             _ResidentList = [];
+
+            _ReadyQueue =
+                new TSOS.Queue();
 
             _CurrentPCB = null;
 
@@ -1014,9 +1128,12 @@ module TSOS {
                 return;
             }
 
-            // Stop any currently executing process.
             _CPU.isExecuting =
                 false;
+
+            // Empty the Ready Queue.
+            _ReadyQueue =
+                new TSOS.Queue();
 
             var killedAny =
                 false;
