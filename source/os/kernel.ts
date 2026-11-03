@@ -10,84 +10,147 @@
 module TSOS {
 
     export class Kernel {
+
         //
         // OS Startup and Shutdown Routines
         //
         public krnBootstrap() {
-            Control.hostLog("bootstrap", "host");
+
+            Control.hostLog(
+                "bootstrap",
+                "host"
+            );
 
             // Initialize our global queues.
-            _KernelInterruptQueue = new Queue();
-            _KernelBuffers = new Array();
-            _KernelInputQueue = new Queue();
+            _KernelInterruptQueue =
+                new Queue();
+
+            _KernelBuffers =
+                new Array();
+
+            _KernelInputQueue =
+                new Queue();
+
 
             // MEMORY IS BELOW ------
 
             // Initialize memory.
-            _Memory = new Memory();
+            _Memory =
+                new Memory();
+
             _Memory.init();
 
+
             // Initialize memory accessor.
-            _MemoryAccessor = new MemoryAccessor();
+            _MemoryAccessor =
+                new MemoryAccessor();
+
 
             // Initialize memory manager.
-            _MemoryManager = new MemoryManager();
+            _MemoryManager =
+                new MemoryManager();
+
+
+            // Initialize CPU scheduler.
+            _CpuScheduler =
+                new CpuScheduler();
+
 
             // Initialize the console.
-            _Console = new Console();
+            _Console =
+                new Console();
+
             _Console.init();
 
-            // Initialize standard input and output to the _Console.
-            _StdIn = _Console;
-            _StdOut = _Console;
+
+            // Initialize standard input and output
+            // to the Console.
+            _StdIn =
+                _Console;
+
+            _StdOut =
+                _Console;
+
 
             // Load the Keyboard Device Driver.
-            this.krnTrace("Loading the keyboard device driver.");
+            this.krnTrace(
+                "Loading the keyboard device driver."
+            );
 
-            _krnKeyboardDriver = new DeviceDriverKeyboard();
+            _krnKeyboardDriver =
+                new DeviceDriverKeyboard();
+
             _krnKeyboardDriver.driverEntry();
 
-            this.krnTrace(_krnKeyboardDriver.status);
+            this.krnTrace(
+                _krnKeyboardDriver.status
+            );
+
 
             //
             // ... more?
             //
 
+
             // Enable the OS Interrupts.
-            this.krnTrace("Enabling the interrupts.");
+            this.krnTrace(
+                "Enabling the interrupts."
+            );
+
             this.krnEnableInterrupts();
 
-            // Launch the shell.
-            this.krnTrace("Creating and Launching the shell.");
 
-            _OsShell = new Shell();
+            // Launch the shell.
+            this.krnTrace(
+                "Creating and Launching the shell."
+            );
+
+            _OsShell =
+                new Shell();
+
             _OsShell.init();
+
 
             // Finally, initiate student testing protocol.
             if (_GLaDOS) {
+
                 _GLaDOS.afterStartup();
             }
         }
 
+
         public krnShutdown() {
-            this.krnTrace("begin shutdown OS");
+
+            this.krnTrace(
+                "begin shutdown OS"
+            );
 
             // TODO: Check for running processes.
             // If there are some, alert and stop. Else...
 
+
             // Disable the Interrupts.
-            this.krnTrace("Disabling the interrupts.");
+            this.krnTrace(
+                "Disabling the interrupts."
+            );
+
             this.krnDisableInterrupts();
+
 
             //
             // Unload the Device Drivers?
             // More?
             //
 
-            this.krnTrace("end shutdown OS");
+
+            this.krnTrace(
+                "end shutdown OS"
+            );
         }
 
+
         public krnOnCPUClockPulse() {
+
             /*
                This gets called from the host hardware simulation
                every time there is a hardware clock pulse.
@@ -100,76 +163,165 @@ module TSOS {
                perform one CPU cycle.
             */
 
-            // Check for an interrupt first.
-            if (_KernelInterruptQueue.getSize() > 0) {
 
-                // Process the first interrupt on the interrupt queue.
-                var interrupt = _KernelInterruptQueue.dequeue();
+            // Check for an interrupt first.
+            if (
+                _KernelInterruptQueue.getSize() > 0
+            ) {
+
+                // Process the first interrupt
+                // on the interrupt queue.
+                var interrupt =
+                    _KernelInterruptQueue.dequeue();
 
                 this.krnInterruptHandler(
                     interrupt.irq,
                     interrupt.params
                 );
 
-            } else if (_CPU.isExecuting) {
+            } else if (
+                _CPU.isExecuting
+            ) {
 
                 // Normal execution mode.
-                if (!_SingleStep) {
+                if (
+                    !_SingleStep
+                ) {
 
+                    // Execute one complete CPU instruction.
                     _CPU.cycle();
 
+
+                    // Count completed CPU cycles
+                    // for Round Robin scheduling.
+                    if (
+                        _CpuScheduler != null
+                    ) {
+
+                        _CpuScheduler.incrementCycleCount();
+
+
+                        // Check whether the current process
+                        // has used its full quantum.
+                        if (
+                            _CpuScheduler.shouldContextSwitch()
+                        ) {
+
+                            this.krnTrace(
+                                "Quantum expired for PID " +
+                                (
+                                    _CurrentPCB != null
+                                        ? _CurrentPCB.pid
+                                        : "unknown"
+                                )
+                            );
+
+
+                            /*
+                             * The actual context switch will be
+                             * implemented in Issue #46.
+                             *
+                             * For now, reset the count so the
+                             * current process can continue running
+                             * without breaking the OS.
+                             */
+                            _CpuScheduler.resetCycleCount();
+                        }
+                    }
+
+
                 // Single-step mode.
-                } else if (_NextStep) {
+                } else if (
+                    _NextStep
+                ) {
 
                     // Run exactly one instruction.
                     _CPU.cycle();
 
-                    // Require another click before running again.
-                    _NextStep = false;
+
+                    // Count this completed instruction
+                    // as one CPU cycle.
+                    if (
+                        _CpuScheduler != null
+                    ) {
+
+                        _CpuScheduler.incrementCycleCount();
+                    }
+
+
+                    // Require another click
+                    // before running again.
+                    _NextStep =
+                        false;
                 }
 
             } else {
 
                 // No interrupt and no process executing.
-                this.krnTrace("Idle");
+                this.krnTrace(
+                    "Idle"
+                );
             }
         }
+
 
         //
         // Interrupt Handling
         //
         public krnEnableInterrupts() {
+
             // Keyboard
             Devices.hostEnableKeyboardInterrupt();
 
             // Put more here.
         }
 
+
         public krnDisableInterrupts() {
+
             // Keyboard
             Devices.hostDisableKeyboardInterrupt();
 
             // Put more here.
         }
 
-        public krnInterruptHandler(irq, params) {
+
+        public krnInterruptHandler(
+            irq,
+            params
+        ) {
+
             // Trace our entrance here so we can compute
             // Interrupt Latency by analyzing the log file later on.
-            this.krnTrace("Handling IRQ~" + irq);
+            this.krnTrace(
+                "Handling IRQ~" +
+                irq
+            );
+
 
             // Invoke the requested Interrupt Service Routine.
             switch (irq) {
 
                 case TIMER_IRQ:
+
                     this.krnTimerISR();
+
                     break;
+
 
                 case KEYBOARD_IRQ:
-                    _krnKeyboardDriver.isr(params);
+
+                    _krnKeyboardDriver.isr(
+                        params
+                    );
+
                     _StdIn.handleInput();
+
                     break;
 
+
                 default:
+
                     this.krnTrapError(
                         "Invalid Interrupt Request. irq=" +
                         irq +
@@ -180,11 +332,14 @@ module TSOS {
             }
         }
 
+
         public krnTimerISR() {
+
             // The built-in TIMER Interrupt Service Routine.
-            // Check multiprogramming parameters and enforce
-            // quanta here when scheduling is implemented.
+            // Context switching will be implemented
+            // when the dispatcher is added.
         }
+
 
         //
         // System Calls...
@@ -201,18 +356,25 @@ module TSOS {
         // - WriteFile
         // - CloseFile
 
+
         //
         // OS Utility Routines
         //
-        public krnTrace(msg: string) {
+        public krnTrace(
+            msg: string
+        ) {
 
             if (_Trace) {
 
-                if (msg === "Idle") {
+                if (
+                    msg === "Idle"
+                ) {
 
                     // We can't log every idle clock pulse because
                     // it would quickly lag the browser.
-                    if (_OSclock % 10 == 0) {
+                    if (
+                        _OSclock % 10 == 0
+                    ) {
 
                         Control.hostLog(
                             msg,
@@ -230,14 +392,22 @@ module TSOS {
             }
         }
 
-        public krnTrapError(msg) {
+
+        public krnTrapError(
+            msg
+        ) {
 
             Control.hostLog(
-                "OS ERROR - TRAP: " + msg
+                "OS ERROR - TRAP: " +
+                msg
             );
 
-            // Display a BSOD-style error screen on the console.
-            _DrawingContext.fillStyle = "blue";
+
+            // Display a BSOD-style error screen
+            // on the console.
+            _DrawingContext.fillStyle =
+                "blue";
+
 
             _DrawingContext.fillRect(
                 0,
@@ -246,7 +416,10 @@ module TSOS {
                 _Canvas.height
             );
 
-            _DrawingContext.fillStyle = "white";
+
+            _DrawingContext.fillStyle =
+                "white";
+
 
             _DrawingContext.drawText(
                 _DefaultFontFamily,
@@ -256,13 +429,16 @@ module TSOS {
                 "ClynchOS has encountered a fatal error."
             );
 
+
             _DrawingContext.drawText(
                 _DefaultFontFamily,
                 18,
                 20,
                 100,
-                "Error: " + msg
+                "Error: " +
+                msg
             );
+
 
             _DrawingContext.drawText(
                 _DefaultFontFamily,
@@ -271,6 +447,7 @@ module TSOS {
                 140,
                 "System halted."
             );
+
 
             this.krnShutdown();
         }

@@ -41,6 +41,7 @@ var _FontHeightMargin: number = 4;
 var _Trace: boolean = true;
 
 
+
 // The OS Kernel and its queues.
 var _Kernel: TSOS.Kernel;
 var _KernelInterruptQueue: TSOS.Queue = null;
@@ -84,6 +85,9 @@ var _ResidentList: TSOS.PCB[] = [];
 
 // Processes waiting to run.
 var _ReadyQueue: TSOS.Queue = null;
+
+// Scheduler
+var _CpuScheduler: TSOS.CpuScheduler = null;
 
 
 // #27 Single-step execution.
