@@ -170,6 +170,14 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // killall
+            sc = new ShellCommand(
+                this.shellKillAll,
+                "killall",
+                "- Terminates all active processes."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             this.putPrompt();
         }
 
@@ -991,6 +999,74 @@ module TSOS {
                 pid +
                 " terminated."
             );
+        }
+
+        public shellKillAll(args: string[]) {
+
+            if (
+                _ResidentList.length === 0
+            ) {
+
+                _StdOut.putText(
+                    "No processes found."
+                );
+
+                return;
+            }
+
+            // Stop any currently executing process.
+            _CPU.isExecuting =
+                false;
+
+            var killedAny =
+                false;
+
+            for (
+                var i = 0;
+                i < _ResidentList.length;
+                i++
+            ) {
+
+                var pcb =
+                    _ResidentList[i];
+
+                if (
+                    pcb.state !== "Terminated"
+                ) {
+
+                    pcb.state =
+                        "Terminated";
+
+                    _MemoryManager.clearPartition(
+                        pcb.partition
+                    );
+
+                    killedAny =
+                        true;
+                }
+            }
+
+            Control.updateMemoryDisplay();
+
+            if (
+                _CurrentPCB != null
+            ) {
+
+                Control.updatePCBDisplay();
+            }
+
+            if (killedAny) {
+
+                _StdOut.putText(
+                    "All processes terminated."
+                );
+
+            } else {
+
+                _StdOut.putText(
+                    "All processes are already terminated."
+                );
+            }
         }
     }
 }
