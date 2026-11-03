@@ -110,7 +110,7 @@ module TSOS {
             sc = new ShellCommand(
                 this.shellRot13,
                 "rot13",
-                "<string> - Does rot13 obfuscation on <string>."
+                "<string> - Does rot13 obfuscation of <string>."
             );
             this.commandList[this.commandList.length] = sc;
 
@@ -151,6 +151,14 @@ module TSOS {
                 this.shellPs,
                 "ps",
                 "- Displays the PID and state of all processes."
+            );
+            this.commandList[this.commandList.length] = sc;
+
+            // clearmem
+            sc = new ShellCommand(
+                this.shellClearMem,
+                "clearmem",
+                "- Clears all memory partitions."
             );
             this.commandList[this.commandList.length] = sc;
 
@@ -856,6 +864,35 @@ module TSOS {
                     _StdOut.advanceLine();
                 }
             }
+        }
+
+        public shellClearMem(args: string[]) {
+
+            // Do not clear memory while a program is executing.
+            if (_CPU.isExecuting) {
+
+                _StdOut.putText(
+                    "Cannot clear memory while a process is running."
+                );
+
+                return;
+            }
+
+            // Clear all 768 bytes and free all partitions.
+            _MemoryManager.clearMemory();
+
+            // Remove all loaded processes.
+            _ResidentList = [];
+
+            // No process is currently selected.
+            _CurrentPCB = null;
+
+            // Refresh the memory display.
+            Control.updateMemoryDisplay();
+
+            _StdOut.putText(
+                "Memory cleared."
+            );
         }
     }
 }
