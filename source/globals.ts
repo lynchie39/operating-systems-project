@@ -12,7 +12,7 @@
 // Global CONSTANTS (TypeScript 1.5 introduced const. Very cool.)
 //
 const APP_NAME: string    = "ClynchOS";   // 'cause Bob and I were at a loss for a better name.
-const APP_VERSION: string = "1.0";   // What did you expect?
+const APP_VERSION: string = "1.0";        // What did you expect?
 
 const CPU_CLOCK_INTERVAL: number = 100;   // This is in ms (milliseconds) so 1000 = 1 second.
 
@@ -25,36 +25,42 @@ const KEYBOARD_IRQ: number = 1;
 // Global Variables
 // TODO: Make a global object and use that instead of the "_" naming convention in the global namespace.
 //
-var _CPU: TSOS.Cpu;  // Utilize TypeScript's type annotation system to ensure that _CPU is an instance of the Cpu class.
+var _CPU: TSOS.Cpu;
 
-var _OSclock: number = 0;  // Page 23.
+var _OSclock: number = 0;
 
-var _Mode: number = 0;     // (currently unused)  0 = Kernel Mode, 1 = User Mode.  See page 21.
+var _Mode: number = 0;     // 0 = Kernel Mode, 1 = User Mode.
 
-var _Canvas: HTMLCanvasElement;          // Initialized in Control.hostInit().
-var _DrawingContext: any;                // = _Canvas.getContext("2d");  // Assigned here for type safety, but re-initialized in Control.hostInit() for OCD and logic.
-var _DefaultFontFamily: string = "sans"; // Ignored, I think. The was just a place-holder in 2008, but the HTML canvas may have use for it.
+var _Canvas: HTMLCanvasElement;
+var _DrawingContext: any;
+
+var _DefaultFontFamily: string = "sans";
 var _DefaultFontSize: number = 13;
-var _FontHeightMargin: number = 4;       // Additional space added to font size when advancing a line.
+var _FontHeightMargin: number = 4;
 
-var _Trace: boolean = true;              // Default the OS trace to be on.
+var _Trace: boolean = true;
+
 
 // The OS Kernel and its queues.
 var _Kernel: TSOS.Kernel;
 var _KernelInterruptQueue: TSOS.Queue = null;
-var _KernelInputQueue: TSOS.Queue = null; 
-var _KernelBuffers = null; 
+var _KernelInputQueue: TSOS.Queue = null;
+var _KernelBuffers = null;
 
-// Standard input and output
-var _StdIn: TSOS.Console = null; 
+
+// Standard input and output.
+var _StdIn: TSOS.Console = null;
 var _StdOut: TSOS.Console = null;
 
-// UI
+
+// UI.
 var _Console: TSOS.Console;
 var _OsShell: TSOS.Shell;
 
-// status message
+
+// Status message.
 var _StatusMessage: string = "";
+
 
 // At least this OS is not trying to kill you. (Yet.)
 var _SarcasticMode: boolean = false;
@@ -65,23 +71,33 @@ var _Memory: TSOS.Memory;
 var _MemoryAccessor: TSOS.MemoryAccessor;
 var _MemoryManager: TSOS.MemoryManager;
 
-// #16 #17 #18
+
+// Process management.
 var _NextPID: number = 0;
+
+// Currently executing / selected PCB.
 var _CurrentPCB: TSOS.PCB = null;
 
-// #27 Single-step execution
+// Part Three:
+// Keep all loaded processes instead of replacing the previous PCB.
+var _ResidentList: TSOS.PCB[] = [];
+
+
+// #27 Single-step execution.
 var _SingleStep: boolean = false;
 var _NextStep: boolean = false;
 
 
-// Global Device Driver Objects - page 12
+// Global Device Driver Objects - page 12.
 var _krnKeyboardDriver: TSOS.DeviceDriverKeyboard = null;
 
 var _hardwareClockID: number = null;
 
+
 // For testing (and enrichment)...
-var Glados: any = null;  // This is the function Glados() in glados-ip*.js http://alanclasses.github.io/TSOS/test/ .
-var _GLaDOS: any = null; // If the above is linked in, this is the instantiated instance of Glados.
+var Glados: any = null;
+var _GLaDOS: any = null;
+
 
 var onDocumentLoad = function() {
     TSOS.Control.hostInit();
