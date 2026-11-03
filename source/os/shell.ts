@@ -146,6 +146,14 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // ps
+            sc = new ShellCommand(
+                this.shellPs,
+                "ps",
+                "- Displays the PID and state of all processes."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             this.putPrompt();
         }
 
@@ -182,6 +190,7 @@ module TSOS {
                 ) {
 
                     found = true;
+
                     fn =
                         this.commandList[index].func;
 
@@ -808,6 +817,45 @@ module TSOS {
                 "Running PID " +
                 pid
             );
+        }
+
+        public shellPs(args: string[]) {
+
+            if (
+                _ResidentList.length === 0
+            ) {
+
+                _StdOut.putText(
+                    "No processes found."
+                );
+
+                return;
+            }
+
+            for (
+                var i = 0;
+                i < _ResidentList.length;
+                i++
+            ) {
+
+                var pcb =
+                    _ResidentList[i];
+
+                _StdOut.putText(
+                    "PID: " +
+                    pcb.pid +
+                    " State: " +
+                    pcb.state
+                );
+
+                if (
+                    i <
+                    _ResidentList.length - 1
+                ) {
+
+                    _StdOut.advanceLine();
+                }
+            }
         }
     }
 }
