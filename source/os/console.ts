@@ -39,19 +39,21 @@ module TSOS {
 
                 if (chr === String.fromCharCode(13)) { // Enter
 
-                if (this.buffer.length > 0) {
-                    this.commandHistory.push(this.buffer);
-                    this.historyIndex = this.commandHistory.length;
-                }
+                    if (this.buffer.length > 0) {
+                        this.commandHistory.push(this.buffer);
+                        this.historyIndex = this.commandHistory.length;
+                    }
 
-                _OsShell.handleInput(this.buffer);
-                this.buffer = "";
+                    _OsShell.handleInput(this.buffer);
+                    this.buffer = "";
 
                 } else if (chr === String.fromCharCode(8)) { // Backspace
 
                     if (this.buffer.length > 0) {
 
-                        var lastChar = this.buffer.charAt(this.buffer.length - 1);
+                        var lastChar = this.buffer.charAt(
+                            this.buffer.length - 1
+                        );
 
                         var charWidth = _DrawingContext.measureText(
                             this.currentFont,
@@ -59,7 +61,10 @@ module TSOS {
                             lastChar
                         );
 
-                        this.buffer = this.buffer.substring(0, this.buffer.length - 1);
+                        this.buffer = this.buffer.substring(
+                            0,
+                            this.buffer.length - 1
+                        );
 
                         this.currentXPosition -= charWidth;
 
@@ -68,96 +73,146 @@ module TSOS {
                             this.currentYPosition - this.currentFontSize,
                             charWidth + 2,
                             this.currentFontSize +
-                            _DrawingContext.fontDescent(this.currentFont, this.currentFontSize) +
+                            _DrawingContext.fontDescent(
+                                this.currentFont,
+                                this.currentFontSize
+                            ) +
                             _FontHeightMargin
                         );
                     }
 
-                 } else if (chr === String.fromCharCode(9)) { // Tab
+                } else if (chr === String.fromCharCode(9)) { // Tab
 
-                        var matches = [];
+                    var matches = [];
 
-                        for (var i = 0; i < _OsShell.commandList.length; i++) {
-                            var command = _OsShell.commandList[i].command;
+                    for (var i = 0; i < _OsShell.commandList.length; i++) {
 
-                            if (command.indexOf(this.buffer) === 0) {
-                                matches.push(command);
-                            }
+                        var command =
+                            _OsShell.commandList[i].command;
+
+                        if (command.indexOf(this.buffer) === 0) {
+                            matches.push(command);
                         }
+                    }
 
-                        if (matches.length === 1) {
-                            var remainder = matches[0].substring(this.buffer.length);
+                    if (matches.length === 1) {
 
-                            this.putText(remainder);
-                            this.buffer += remainder;
-                        }
+                        var remainder =
+                            matches[0].substring(
+                                this.buffer.length
+                            );
+
+                        this.putText(remainder);
+                        this.buffer += remainder;
+                    }
 
                 } else if (chr === String.fromCharCode(38)) { // Up arrow
 
-                    if (this.commandHistory.length > 0 && this.historyIndex > 0) {
+                    if (
+                        this.commandHistory.length > 0 &&
+                        this.historyIndex > 0
+                    ) {
+
                         this.historyIndex--;
 
                         while (this.buffer.length > 0) {
-                            var lastChar = this.buffer.charAt(this.buffer.length - 1);
 
-                            var charWidth = _DrawingContext.measureText(
-                                this.currentFont,
-                                this.currentFontSize,
-                                lastChar
-                            );
+                            var lastChar =
+                                this.buffer.charAt(
+                                    this.buffer.length - 1
+                                );
+
+                            var charWidth =
+                                _DrawingContext.measureText(
+                                    this.currentFont,
+                                    this.currentFontSize,
+                                    lastChar
+                                );
 
                             this.currentXPosition -= charWidth;
 
                             _DrawingContext.clearRect(
                                 this.currentXPosition,
-                                this.currentYPosition - this.currentFontSize,
+                                this.currentYPosition -
+                                this.currentFontSize,
                                 charWidth + 2,
                                 this.currentFontSize +
-                                _DrawingContext.fontDescent(this.currentFont, this.currentFontSize) +
+                                _DrawingContext.fontDescent(
+                                    this.currentFont,
+                                    this.currentFontSize
+                                ) +
                                 _FontHeightMargin
                             );
 
-                            this.buffer = this.buffer.substring(0, this.buffer.length - 1);
+                            this.buffer =
+                                this.buffer.substring(
+                                    0,
+                                    this.buffer.length - 1
+                                );
                         }
 
-                        this.buffer = this.commandHistory[this.historyIndex];
+                        this.buffer =
+                            this.commandHistory[
+                                this.historyIndex
+                            ];
+
                         this.putText(this.buffer);
                     }
 
                 } else if (chr === String.fromCharCode(40)) { // Down arrow
 
-                    if (this.commandHistory.length > 0 &&
-                        this.historyIndex < this.commandHistory.length - 1) {
+                    if (
+                        this.commandHistory.length > 0 &&
+                        this.historyIndex <
+                        this.commandHistory.length - 1
+                    ) {
 
                         this.historyIndex++;
 
                         while (this.buffer.length > 0) {
-                            var lastChar = this.buffer.charAt(this.buffer.length - 1);
 
-                            var charWidth = _DrawingContext.measureText(
-                                this.currentFont,
-                                this.currentFontSize,
-                                lastChar
-                            );
+                            var lastChar =
+                                this.buffer.charAt(
+                                    this.buffer.length - 1
+                                );
+
+                            var charWidth =
+                                _DrawingContext.measureText(
+                                    this.currentFont,
+                                    this.currentFontSize,
+                                    lastChar
+                                );
 
                             this.currentXPosition -= charWidth;
 
                             _DrawingContext.clearRect(
                                 this.currentXPosition,
-                                this.currentYPosition - this.currentFontSize,
+                                this.currentYPosition -
+                                this.currentFontSize,
                                 charWidth + 2,
                                 this.currentFontSize +
-                                _DrawingContext.fontDescent(this.currentFont, this.currentFontSize) +
+                                _DrawingContext.fontDescent(
+                                    this.currentFont,
+                                    this.currentFontSize
+                                ) +
                                 _FontHeightMargin
                             );
 
-                            this.buffer = this.buffer.substring(0, this.buffer.length - 1);
+                            this.buffer =
+                                this.buffer.substring(
+                                    0,
+                                    this.buffer.length - 1
+                                );
                         }
 
-                        this.buffer = this.commandHistory[this.historyIndex];
+                        this.buffer =
+                            this.commandHistory[
+                                this.historyIndex
+                            ];
+
                         this.putText(this.buffer);
                     }
-                
+
                 } else {
 
                     this.putText(chr);
@@ -170,46 +225,85 @@ module TSOS {
         }
 
         public putText(text): void {
-            /*  My first inclination here was to write two functions: putChar() and putString().
-                Then I remembered that JavaScript is (sadly) untyped and it won't differentiate
-                between the two. (Although TypeScript would. But we're compiling to JavaScipt anyway.)
-                So rather than be like PHP and write two (or more) functions that
-                do the same thing, thereby encouraging confusion and decreasing readability, I
-                decided to write one function and use the term "text" to connote string or char.
+            /*
+                Draw text one character at a time so the console
+                can automatically wrap when it reaches the
+                right side of the canvas.
             */
+
             if (text !== "") {
-                // Draw the text at the current X and Y coordinates.
-                _DrawingContext.drawText(this.currentFont, this.currentFontSize, this.currentXPosition, this.currentYPosition, text);
-                // Move the current X position.
-                var offset = _DrawingContext.measureText(this.currentFont, this.currentFontSize, text);
-                this.currentXPosition = this.currentXPosition + offset;
+
+                for (var i = 0; i < text.length; i++) {
+
+                    var character = text.charAt(i);
+
+                    var characterWidth =
+                        _DrawingContext.measureText(
+                            this.currentFont,
+                            this.currentFontSize,
+                            character
+                        );
+
+                    // Move to a new line if the next character
+                    // would go beyond the right edge.
+                    if (
+                        this.currentXPosition +
+                        characterWidth >
+                        _Canvas.width
+                    ) {
+                        this.advanceLine();
+                    }
+
+                    // Draw the character.
+                    _DrawingContext.drawText(
+                        this.currentFont,
+                        this.currentFontSize,
+                        this.currentXPosition,
+                        this.currentYPosition,
+                        character
+                    );
+
+                    // Move the cursor forward.
+                    this.currentXPosition =
+                        this.currentXPosition +
+                        characterWidth;
+                }
             }
-         }
+        }
 
         public advanceLine(): void {
             this.currentXPosition = 0;
 
-            var lineHeight = _DefaultFontSize +
-                            _DrawingContext.fontDescent(this.currentFont, this.currentFontSize) +
-                            _FontHeightMargin;
+            var lineHeight =
+                _DefaultFontSize +
+                _DrawingContext.fontDescent(
+                    this.currentFont,
+                    this.currentFontSize
+                ) +
+                _FontHeightMargin;
 
             this.currentYPosition += lineHeight;
 
             if (this.currentYPosition > _Canvas.height) {
 
-                var imageData = _DrawingContext.getImageData(
-                    0,
-                    lineHeight,
-                    _Canvas.width,
-                    _Canvas.height - lineHeight
-                );
+                var imageData =
+                    _DrawingContext.getImageData(
+                        0,
+                        lineHeight,
+                        _Canvas.width,
+                        _Canvas.height - lineHeight
+                    );
 
                 this.clearScreen();
 
-                _DrawingContext.putImageData(imageData, 0, 0);
+                _DrawingContext.putImageData(
+                    imageData,
+                    0,
+                    0
+                );
 
                 this.currentYPosition -= lineHeight;
             }
         }
     }
- }
+}

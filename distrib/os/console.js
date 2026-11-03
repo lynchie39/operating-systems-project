@@ -71,35 +71,43 @@ var TSOS;
                     }
                 }
                 else if (chr === String.fromCharCode(38)) { // Up arrow
-                    if (this.commandHistory.length > 0 && this.historyIndex > 0) {
+                    if (this.commandHistory.length > 0 &&
+                        this.historyIndex > 0) {
                         this.historyIndex--;
                         while (this.buffer.length > 0) {
                             var lastChar = this.buffer.charAt(this.buffer.length - 1);
                             var charWidth = _DrawingContext.measureText(this.currentFont, this.currentFontSize, lastChar);
                             this.currentXPosition -= charWidth;
-                            _DrawingContext.clearRect(this.currentXPosition, this.currentYPosition - this.currentFontSize, charWidth + 2, this.currentFontSize +
+                            _DrawingContext.clearRect(this.currentXPosition, this.currentYPosition -
+                                this.currentFontSize, charWidth + 2, this.currentFontSize +
                                 _DrawingContext.fontDescent(this.currentFont, this.currentFontSize) +
                                 _FontHeightMargin);
-                            this.buffer = this.buffer.substring(0, this.buffer.length - 1);
+                            this.buffer =
+                                this.buffer.substring(0, this.buffer.length - 1);
                         }
-                        this.buffer = this.commandHistory[this.historyIndex];
+                        this.buffer =
+                            this.commandHistory[this.historyIndex];
                         this.putText(this.buffer);
                     }
                 }
                 else if (chr === String.fromCharCode(40)) { // Down arrow
                     if (this.commandHistory.length > 0 &&
-                        this.historyIndex < this.commandHistory.length - 1) {
+                        this.historyIndex <
+                            this.commandHistory.length - 1) {
                         this.historyIndex++;
                         while (this.buffer.length > 0) {
                             var lastChar = this.buffer.charAt(this.buffer.length - 1);
                             var charWidth = _DrawingContext.measureText(this.currentFont, this.currentFontSize, lastChar);
                             this.currentXPosition -= charWidth;
-                            _DrawingContext.clearRect(this.currentXPosition, this.currentYPosition - this.currentFontSize, charWidth + 2, this.currentFontSize +
+                            _DrawingContext.clearRect(this.currentXPosition, this.currentYPosition -
+                                this.currentFontSize, charWidth + 2, this.currentFontSize +
                                 _DrawingContext.fontDescent(this.currentFont, this.currentFontSize) +
                                 _FontHeightMargin);
-                            this.buffer = this.buffer.substring(0, this.buffer.length - 1);
+                            this.buffer =
+                                this.buffer.substring(0, this.buffer.length - 1);
                         }
-                        this.buffer = this.commandHistory[this.historyIndex];
+                        this.buffer =
+                            this.commandHistory[this.historyIndex];
                         this.putText(this.buffer);
                     }
                 }
@@ -112,19 +120,29 @@ var TSOS;
             }
         }
         putText(text) {
-            /*  My first inclination here was to write two functions: putChar() and putString().
-                Then I remembered that JavaScript is (sadly) untyped and it won't differentiate
-                between the two. (Although TypeScript would. But we're compiling to JavaScipt anyway.)
-                So rather than be like PHP and write two (or more) functions that
-                do the same thing, thereby encouraging confusion and decreasing readability, I
-                decided to write one function and use the term "text" to connote string or char.
+            /*
+                Draw text one character at a time so the console
+                can automatically wrap when it reaches the
+                right side of the canvas.
             */
             if (text !== "") {
-                // Draw the text at the current X and Y coordinates.
-                _DrawingContext.drawText(this.currentFont, this.currentFontSize, this.currentXPosition, this.currentYPosition, text);
-                // Move the current X position.
-                var offset = _DrawingContext.measureText(this.currentFont, this.currentFontSize, text);
-                this.currentXPosition = this.currentXPosition + offset;
+                for (var i = 0; i < text.length; i++) {
+                    var character = text.charAt(i);
+                    var characterWidth = _DrawingContext.measureText(this.currentFont, this.currentFontSize, character);
+                    // Move to a new line if the next character
+                    // would go beyond the right edge.
+                    if (this.currentXPosition +
+                        characterWidth >
+                        _Canvas.width) {
+                        this.advanceLine();
+                    }
+                    // Draw the character.
+                    _DrawingContext.drawText(this.currentFont, this.currentFontSize, this.currentXPosition, this.currentYPosition, character);
+                    // Move the cursor forward.
+                    this.currentXPosition =
+                        this.currentXPosition +
+                            characterWidth;
+                }
             }
         }
         advanceLine() {
