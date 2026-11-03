@@ -12,15 +12,15 @@
      ------------ */
 var TSOS;
 (function (TSOS) {
-    var Cpu = /** @class */ (function () {
-        function Cpu(PC, Acc, Xreg, Yreg, Zflag, IR, isExecuting) {
-            if (PC === void 0) { PC = 0; }
-            if (Acc === void 0) { Acc = 0; }
-            if (Xreg === void 0) { Xreg = 0; }
-            if (Yreg === void 0) { Yreg = 0; }
-            if (Zflag === void 0) { Zflag = 0; }
-            if (IR === void 0) { IR = "00"; }
-            if (isExecuting === void 0) { isExecuting = false; }
+    class Cpu {
+        PC;
+        Acc;
+        Xreg;
+        Yreg;
+        Zflag;
+        IR;
+        isExecuting;
+        constructor(PC = 0, Acc = 0, Xreg = 0, Yreg = 0, Zflag = 0, IR = "00", isExecuting = false) {
             this.PC = PC;
             this.Acc = Acc;
             this.Xreg = Xreg;
@@ -29,7 +29,7 @@ var TSOS;
             this.IR = IR;
             this.isExecuting = isExecuting;
         }
-        Cpu.prototype.init = function () {
+        init() {
             this.PC = 0;
             this.Acc = 0;
             this.Xreg = 0;
@@ -37,13 +37,13 @@ var TSOS;
             this.Zflag = 0;
             this.IR = "00";
             this.isExecuting = false;
-        };
-        Cpu.prototype.getAddress = function () {
+        }
+        getAddress() {
             var lowByte = _MemoryAccessor.read(this.PC + 1);
             var highByte = _MemoryAccessor.read(this.PC + 2);
             return parseInt(highByte + lowByte, 16);
-        };
-        Cpu.prototype.cycle = function () {
+        }
+        cycle() {
             _Kernel.krnTrace("CPU cycle");
             // Fetch the next instruction from memory.
             this.IR = _MemoryAccessor.read(this.PC);
@@ -57,29 +57,29 @@ var TSOS;
                     break;
                 case "AD": {
                     // Load the accumulator from memory.
-                    var address = this.getAddress();
-                    this.Acc = parseInt(_MemoryAccessor.read(address), 16);
+                    var loadAccAddress = this.getAddress();
+                    this.Acc = parseInt(_MemoryAccessor.read(loadAccAddress), 16);
                     this.PC += 3;
                     break;
                 }
                 case "8D": {
                     // Store the accumulator in memory.
-                    var address = this.getAddress();
-                    var value = this.Acc
+                    var storeAddress = this.getAddress();
+                    var storeValue = this.Acc
                         .toString(16)
                         .toUpperCase();
-                    if (value.length < 2) {
-                        value = "0" + value;
+                    if (storeValue.length < 2) {
+                        storeValue = "0" + storeValue;
                     }
-                    _MemoryAccessor.write(address, value);
+                    _MemoryAccessor.write(storeAddress, storeValue);
                     this.PC += 3;
                     break;
                 }
                 case "6D": {
                     // Add the value stored in memory to the accumulator.
-                    var address = this.getAddress();
-                    var value = parseInt(_MemoryAccessor.read(address), 16);
-                    this.Acc += value;
+                    var addAddress = this.getAddress();
+                    var addValue = parseInt(_MemoryAccessor.read(addAddress), 16);
+                    this.Acc += addValue;
                     // Keep the accumulator to one byte.
                     this.Acc = this.Acc & 0xFF;
                     this.PC += 3;
@@ -93,8 +93,8 @@ var TSOS;
                     break;
                 case "AE": {
                     // Load the X register from memory.
-                    var address = this.getAddress();
-                    this.Xreg = parseInt(_MemoryAccessor.read(address), 16);
+                    var loadXAddress = this.getAddress();
+                    this.Xreg = parseInt(_MemoryAccessor.read(loadXAddress), 16);
                     this.PC += 3;
                     break;
                 }
@@ -106,8 +106,8 @@ var TSOS;
                     break;
                 case "AC": {
                     // Load the Y register from memory.
-                    var address = this.getAddress();
-                    this.Yreg = parseInt(_MemoryAccessor.read(address), 16);
+                    var loadYAddress = this.getAddress();
+                    this.Yreg = parseInt(_MemoryAccessor.read(loadYAddress), 16);
                     this.PC += 3;
                     break;
                 }
@@ -117,9 +117,9 @@ var TSOS;
                     break;
                 case "EC": {
                     // Compare a byte in memory to the X register.
-                    var address = this.getAddress();
-                    var value = parseInt(_MemoryAccessor.read(address), 16);
-                    if (this.Xreg === value) {
+                    var compareAddress = this.getAddress();
+                    var compareValue = parseInt(_MemoryAccessor.read(compareAddress), 16);
+                    if (this.Xreg === compareValue) {
                         this.Zflag = 1;
                     }
                     else {
@@ -131,9 +131,9 @@ var TSOS;
                 case "D0": {
                     // Branch if the Z flag is zero.
                     this.PC++;
-                    var offset = parseInt(_MemoryAccessor.read(this.PC), 16);
+                    var branchOffset = parseInt(_MemoryAccessor.read(this.PC), 16);
                     if (this.Zflag === 0) {
-                        this.PC = this.PC + 1 + offset;
+                        this.PC = this.PC + 1 + branchOffset;
                         // Wrap around inside the 256-byte memory space.
                         if (this.PC > 255) {
                             this.PC = this.PC - 256;
@@ -146,16 +146,16 @@ var TSOS;
                 }
                 case "EE": {
                     // Increment the value of a byte in memory.
-                    var address = this.getAddress();
-                    var value = parseInt(_MemoryAccessor.read(address), 16);
-                    value = (value + 1) & 0xFF;
-                    var hexValue = value
+                    var incrementAddress = this.getAddress();
+                    var incrementValue = parseInt(_MemoryAccessor.read(incrementAddress), 16);
+                    incrementValue = (incrementValue + 1) & 0xFF;
+                    var incrementHexValue = incrementValue
                         .toString(16)
                         .toUpperCase();
-                    if (hexValue.length < 2) {
-                        hexValue = "0" + hexValue;
+                    if (incrementHexValue.length < 2) {
+                        incrementHexValue = "0" + incrementHexValue;
                     }
-                    _MemoryAccessor.write(address, hexValue);
+                    _MemoryAccessor.write(incrementAddress, incrementHexValue);
                     this.PC += 3;
                     break;
                 }
@@ -170,11 +170,11 @@ var TSOS;
                         // X = 2:
                         // Print the 00-terminated string beginning
                         // at the memory address stored in Y.
-                        var address = this.Yreg;
+                        var stringAddress = this.Yreg;
                         var output = "";
-                        while (_MemoryAccessor.read(address) !== "00") {
-                            output += String.fromCharCode(parseInt(_MemoryAccessor.read(address), 16));
-                            address++;
+                        while (_MemoryAccessor.read(stringAddress) !== "00") {
+                            output += String.fromCharCode(parseInt(_MemoryAccessor.read(stringAddress), 16));
+                            stringAddress++;
                         }
                         _StdOut.putText(output);
                     }
@@ -194,11 +194,12 @@ var TSOS;
                     _Kernel.krnTrapError("Invalid Op Code: " + this.IR);
                     break;
             }
+            // Update the CPU display after every instruction.
+            TSOS.Control.updateCPUDisplay();
             // TODO: Accumulate CPU usage and profiling statistics here.
             // Do the real work here. Be sure to set this.isExecuting appropriately.
-        };
-        return Cpu;
-    }());
+        }
+    }
     TSOS.Cpu = Cpu;
 })(TSOS || (TSOS = {}));
 //# sourceMappingURL=cpu.js.map

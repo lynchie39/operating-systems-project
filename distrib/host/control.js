@@ -19,17 +19,15 @@
 //
 var TSOS;
 (function (TSOS) {
-    var Control = /** @class */ (function () {
-        function Control() {
-        }
-        Control.hostInit = function () {
+    class Control {
+        static hostInit() {
             // This is called from index.html's onLoad event via the onDocumentLoad function pointer.
             // Get a global reference to the canvas.  TODO: Should we move this stuff into a Display Device Driver?
             _Canvas = document.getElementById('display');
             // Get a global reference to the drawing context.
             _DrawingContext = _Canvas.getContext("2d");
             // Enable the added-in canvas text functions (see canvastext.ts for provenance and details).
-            TSOS.CanvasTextFunctions.enable(_DrawingContext); // Text functionality is now built in to the HTML5 canvas. But this is old-school, and fun, so we'll keep it.
+            TSOS.CanvasTextFunctions.enable(_DrawingContext);
             // Clear the log text box.
             // Use the TypeScript cast to HTMLInputElement
             document.getElementById("taHostLog").value = "";
@@ -43,31 +41,66 @@ var TSOS;
                 // the global (and properly capitalized) _GLaDOS variable.
                 _GLaDOS = new Glados();
                 _GLaDOS.init();
-                setInterval(function () {
-                    var dateTime = document.getElementById("dateTime");
-                    if (dateTime) {
-                        dateTime.innerHTML = new Date().toLocaleString();
-                    }
-                }, 1000);
             }
-        };
-        Control.hostLog = function (msg, source) {
-            if (source === void 0) { source = "?"; }
+            // Update the taskbar date and time every second.
+            setInterval(function () {
+                var dateTime = document.getElementById("dateTime");
+                if (dateTime) {
+                    dateTime.innerHTML = new Date().toLocaleString();
+                }
+            }, 1000);
+        }
+        static hostLog(msg, source = "?") {
             // Note the OS CLOCK.
             var clock = _OSclock;
             // Note the REAL clock in milliseconds since January 1, 1970.
             var now = new Date().getTime();
             // Build the log string.
-            var str = "({ clock:" + clock + ", source:" + source + ", msg:" + msg + ", now:" + now + " })" + "\n";
+            var str = "({ clock:" +
+                clock +
+                ", source:" +
+                source +
+                ", msg:" +
+                msg +
+                ", now:" +
+                now +
+                " })" +
+                "\n";
             // Update the log console.
             var taLog = document.getElementById("taHostLog");
             taLog.value = str + taLog.value;
             // TODO in the future: Optionally update a log database or some streaming service.
-        };
+        }
+        static updateCPUDisplay() {
+            var pc = document.getElementById("cpuPC");
+            var ir = document.getElementById("cpuIR");
+            var acc = document.getElementById("cpuAcc");
+            var x = document.getElementById("cpuX");
+            var y = document.getElementById("cpuY");
+            var z = document.getElementById("cpuZ");
+            if (pc) {
+                pc.innerHTML = _CPU.PC.toString();
+            }
+            if (ir) {
+                ir.innerHTML = _CPU.IR;
+            }
+            if (acc) {
+                acc.innerHTML = _CPU.Acc.toString();
+            }
+            if (x) {
+                x.innerHTML = _CPU.Xreg.toString();
+            }
+            if (y) {
+                y.innerHTML = _CPU.Yreg.toString();
+            }
+            if (z) {
+                z.innerHTML = _CPU.Zflag.toString();
+            }
+        }
         //
         // Host Events
         //
-        Control.hostBtnStartOS_click = function (btn) {
+        static hostBtnStartOS_click(btn) {
             // Disable the (passed-in) start button...
             btn.disabled = true;
             // .. enable the Halt and Reset buttons ...
@@ -76,15 +109,17 @@ var TSOS;
             // .. set focus on the OS console display ...
             document.getElementById("display").focus();
             // ... Create and initialize the CPU (because it's part of the hardware)  ...
-            _CPU = new TSOS.Cpu(); // Note: We could simulate multi-core systems by instantiating more than one instance of the CPU here.
-            _CPU.init(); //       There's more to do, like dealing with scheduling and such, but this would be a start. Pretty cool.
+            _CPU = new TSOS.Cpu();
+            _CPU.init();
+            // Update the CPU display with the initialized values.
+            Control.updateCPUDisplay();
             // ... then set the host clock pulse ...
             _hardwareClockID = setInterval(TSOS.Devices.hostClockPulse, CPU_CLOCK_INTERVAL);
             // .. and call the OS Kernel Bootstrap routine.
             _Kernel = new TSOS.Kernel();
-            _Kernel.krnBootstrap(); // _GLaDOS.afterStartup() will get called in there, if configured.
-        };
-        Control.hostBtnHaltOS_click = function (btn) {
+            _Kernel.krnBootstrap();
+        }
+        static hostBtnHaltOS_click(btn) {
             Control.hostLog("Emergency halt", "host");
             Control.hostLog("Attempting Kernel shutdown.", "host");
             // Call the OS shutdown routine.
@@ -92,13 +127,12 @@ var TSOS;
             // Stop the interval that's simulating our clock pulse.
             clearInterval(_hardwareClockID);
             // TODO: Is there anything else we need to do here?
-        };
-        Control.hostBtnReset_click = function (btn) {
+        }
+        static hostBtnReset_click(btn) {
             // The easiest and most thorough way to do this is to reload (not refresh) the document.
             location.reload();
-        };
-        return Control;
-    }());
+        }
+    }
     TSOS.Control = Control;
 })(TSOS || (TSOS = {}));
 //# sourceMappingURL=control.js.map

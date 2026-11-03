@@ -5,17 +5,16 @@
      ------------ */
 var TSOS;
 (function (TSOS) {
-    var MemoryAccessor = /** @class */ (function () {
-        function MemoryAccessor() {
+    class MemoryAccessor {
+        constructor() {
         }
-        MemoryAccessor.prototype.read = function (address) {
+        read(address) {
             return _Memory.memory[address];
-        };
-        MemoryAccessor.prototype.write = function (address, value) {
+        }
+        write(address, value) {
             _Memory.memory[address] = value;
-        };
-        return MemoryAccessor;
-    }());
+        }
+    }
     TSOS.MemoryAccessor = MemoryAccessor;
 })(TSOS || (TSOS = {}));
 //# sourceMappingURL=memoryAccessor.js.map

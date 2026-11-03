@@ -15,13 +15,14 @@
    <script type="text/javascript" src="distrib/host/control.js"></script>
    <script type="text/javascript" src="distrib/host/devices.js"></script>
    <script type="text/javascript" src="distrib/host/cpu.js"></script>
+
    <!-- MEMORY -->
-   <script type="text/javascript" src="distrib/host/memory.js"></script>  
+   <script type="text/javascript" src="distrib/host/memory.js"></script>
    <script type="text/javascript" src="distrib/host/memoryAccessor.js"></script>
    <script type="text/javascript" src="distrib/os/memoryManager.js"></script>
 
    <!-- PCB -->
-   <script type="text/javascript" src="distrib/os/pcb.js"></script>    
+   <script type="text/javascript" src="distrib/os/pcb.js"></script>
 
    <!-- Virtual OS Routines: Make sure Kernel code is last, since it needs those above it. -->
    <script type="text/javascript" src="distrib/os/interrupt.js"></script>
@@ -37,9 +38,9 @@
 
    <!-- Other Routines -->
    <script type="text/javascript" src="distrib/utils.js"></script>
+
    <!-- Uncomment the line below to enable GLaDOS testing. -->
    <script type="text/javascript" src="http://alanclasses.github.io/TSOS/test/glados-ip0.js"></script>
-
 </head>
 
 <body onload="onDocumentLoad()">
@@ -48,7 +49,7 @@
 
    <div id="divButtonBar" style="margin:4px;">
       <input type="button"
-             id = "btnStartOS"
+             id="btnStartOS"
              name="brnStartOS"
              class="normal_button"
              value="Start"
@@ -56,7 +57,7 @@
              onclick="TSOS.Control.hostBtnStartOS_click(this);">
 
       <input type="button"
-             id = "btnHaltOS"
+             id="btnHaltOS"
              name="brnHaltOS"
              class="normal_button"
              disabled="disabled"
@@ -65,7 +66,7 @@
              onclick="TSOS.Control.hostBtnHaltOS_click(this);">
 
       <input type="button"
-             id = "btnReset"
+             id="btnReset"
              name="brnReset"
              class="normal_button"
              disabled="disabled"
@@ -82,9 +83,9 @@
       </div>
 
       <canvas id="display"
-            width="500px"
-            height="500px"
-            tabindex="3">
+              width="500px"
+              height="500px"
+              tabindex="3">
       </canvas>
 
    </div>
@@ -94,10 +95,10 @@
          Host Log
          <br>
          <textarea name="taHostLog"
-                   id  ="taHostLog"
+                   id="taHostLog"
                    rows="26"
-                   cols="48"
-         ></textarea>
+                   cols="48">
+         </textarea>
       </label>
    </div>
 
@@ -106,12 +107,38 @@
          User Program Input
          <br>
          <textarea name="taProgramInput"
-                   id  ="taProgramInput"
+                   id="taProgramInput"
                    rows="8"
-                   cols="48"
-         ></textarea>
+                   cols="48">
+         </textarea>
       </label>
    </div>
+
+   <!-- CPU Status Display -->
+   <div id="cpuStatus" style="margin-left:520px; margin-top:12px;">
+      <h3>CPU</h3>
+
+      <table border="1">
+         <tr>
+            <th>PC</th>
+            <th>IR</th>
+            <th>Acc</th>
+            <th>X</th>
+            <th>Y</th>
+            <th>Z</th>
+         </tr>
+
+         <tr>
+            <td id="cpuPC">0</td>
+            <td id="cpuIR">00</td>
+            <td id="cpuAcc">0</td>
+            <td id="cpuX">0</td>
+            <td id="cpuY">0</td>
+            <td id="cpuZ">0</td>
+         </tr>
+      </table>
+   </div>
+
 </div>
 
 <p class="footerText" style="clear:both;">

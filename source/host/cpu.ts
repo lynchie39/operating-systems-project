@@ -54,19 +54,21 @@ module TSOS {
                 case "A9":
                     // Load the accumulator with a constant.
                     this.PC++;
+
                     this.Acc = parseInt(
                         _MemoryAccessor.read(this.PC),
                         16
                     );
+
                     this.PC++;
                     break;
 
                 case "AD": {
                     // Load the accumulator from memory.
-                    var address = this.getAddress();
+                    var loadAccAddress = this.getAddress();
 
                     this.Acc = parseInt(
-                        _MemoryAccessor.read(address),
+                        _MemoryAccessor.read(loadAccAddress),
                         16
                     );
 
@@ -76,17 +78,20 @@ module TSOS {
 
                 case "8D": {
                     // Store the accumulator in memory.
-                    var address = this.getAddress();
+                    var storeAddress = this.getAddress();
 
-                    var value = this.Acc
+                    var storeValue = this.Acc
                         .toString(16)
                         .toUpperCase();
 
-                    if (value.length < 2) {
-                        value = "0" + value;
+                    if (storeValue.length < 2) {
+                        storeValue = "0" + storeValue;
                     }
 
-                    _MemoryAccessor.write(address, value);
+                    _MemoryAccessor.write(
+                        storeAddress,
+                        storeValue
+                    );
 
                     this.PC += 3;
                     break;
@@ -94,14 +99,14 @@ module TSOS {
 
                 case "6D": {
                     // Add the value stored in memory to the accumulator.
-                    var address = this.getAddress();
+                    var addAddress = this.getAddress();
 
-                    var value = parseInt(
-                        _MemoryAccessor.read(address),
+                    var addValue = parseInt(
+                        _MemoryAccessor.read(addAddress),
                         16
                     );
 
-                    this.Acc += value;
+                    this.Acc += addValue;
 
                     // Keep the accumulator to one byte.
                     this.Acc = this.Acc & 0xFF;
@@ -113,19 +118,21 @@ module TSOS {
                 case "A2":
                     // Load the X register with a constant.
                     this.PC++;
+
                     this.Xreg = parseInt(
                         _MemoryAccessor.read(this.PC),
                         16
                     );
+
                     this.PC++;
                     break;
 
                 case "AE": {
                     // Load the X register from memory.
-                    var address = this.getAddress();
+                    var loadXAddress = this.getAddress();
 
                     this.Xreg = parseInt(
-                        _MemoryAccessor.read(address),
+                        _MemoryAccessor.read(loadXAddress),
                         16
                     );
 
@@ -136,19 +143,21 @@ module TSOS {
                 case "A0":
                     // Load the Y register with a constant.
                     this.PC++;
+
                     this.Yreg = parseInt(
                         _MemoryAccessor.read(this.PC),
                         16
                     );
+
                     this.PC++;
                     break;
 
                 case "AC": {
                     // Load the Y register from memory.
-                    var address = this.getAddress();
+                    var loadYAddress = this.getAddress();
 
                     this.Yreg = parseInt(
-                        _MemoryAccessor.read(address),
+                        _MemoryAccessor.read(loadYAddress),
                         16
                     );
 
@@ -163,14 +172,14 @@ module TSOS {
 
                 case "EC": {
                     // Compare a byte in memory to the X register.
-                    var address = this.getAddress();
+                    var compareAddress = this.getAddress();
 
-                    var value = parseInt(
-                        _MemoryAccessor.read(address),
+                    var compareValue = parseInt(
+                        _MemoryAccessor.read(compareAddress),
                         16
                     );
 
-                    if (this.Xreg === value) {
+                    if (this.Xreg === compareValue) {
                         this.Zflag = 1;
                     } else {
                         this.Zflag = 0;
@@ -184,13 +193,13 @@ module TSOS {
                     // Branch if the Z flag is zero.
                     this.PC++;
 
-                    var offset = parseInt(
+                    var branchOffset = parseInt(
                         _MemoryAccessor.read(this.PC),
                         16
                     );
 
                     if (this.Zflag === 0) {
-                        this.PC = this.PC + 1 + offset;
+                        this.PC = this.PC + 1 + branchOffset;
 
                         // Wrap around inside the 256-byte memory space.
                         if (this.PC > 255) {
@@ -205,26 +214,26 @@ module TSOS {
 
                 case "EE": {
                     // Increment the value of a byte in memory.
-                    var address = this.getAddress();
+                    var incrementAddress = this.getAddress();
 
-                    var value = parseInt(
-                        _MemoryAccessor.read(address),
+                    var incrementValue = parseInt(
+                        _MemoryAccessor.read(incrementAddress),
                         16
                     );
 
-                    value = (value + 1) & 0xFF;
+                    incrementValue = (incrementValue + 1) & 0xFF;
 
-                    var hexValue = value
+                    var incrementHexValue = incrementValue
                         .toString(16)
                         .toUpperCase();
 
-                    if (hexValue.length < 2) {
-                        hexValue = "0" + hexValue;
+                    if (incrementHexValue.length < 2) {
+                        incrementHexValue = "0" + incrementHexValue;
                     }
 
                     _MemoryAccessor.write(
-                        address,
-                        hexValue
+                        incrementAddress,
+                        incrementHexValue
                     );
 
                     this.PC += 3;
@@ -246,19 +255,19 @@ module TSOS {
                         // X = 2:
                         // Print the 00-terminated string beginning
                         // at the memory address stored in Y.
-                        var address = this.Yreg;
+                        var stringAddress = this.Yreg;
                         var output = "";
 
-                        while (_MemoryAccessor.read(address) !== "00") {
+                        while (_MemoryAccessor.read(stringAddress) !== "00") {
 
                             output += String.fromCharCode(
                                 parseInt(
-                                    _MemoryAccessor.read(address),
+                                    _MemoryAccessor.read(stringAddress),
                                     16
                                 )
                             );
 
-                            address++;
+                            stringAddress++;
                         }
 
                         _StdOut.putText(output);
@@ -288,6 +297,9 @@ module TSOS {
 
                     break;
             }
+
+            // Update the CPU display after every instruction.
+            Control.updateCPUDisplay();
 
             // TODO: Accumulate CPU usage and profiling statistics here.
             // Do the real work here. Be sure to set this.isExecuting appropriately.

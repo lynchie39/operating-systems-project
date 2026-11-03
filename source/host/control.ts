@@ -32,15 +32,15 @@ module TSOS {
             _DrawingContext = _Canvas.getContext("2d");
 
             // Enable the added-in canvas text functions (see canvastext.ts for provenance and details).
-            CanvasTextFunctions.enable(_DrawingContext);   // Text functionality is now built in to the HTML5 canvas. But this is old-school, and fun, so we'll keep it.
+            CanvasTextFunctions.enable(_DrawingContext);
 
             // Clear the log text box.
             // Use the TypeScript cast to HTMLInputElement
-            (<HTMLInputElement> document.getElementById("taHostLog")).value="";
+            (<HTMLInputElement>document.getElementById("taHostLog")).value = "";
 
             // Set focus on the start button.
             // Use the TypeScript cast to HTMLInputElement
-            (<HTMLInputElement> document.getElementById("btnStartOS")).focus();
+            (<HTMLInputElement>document.getElementById("btnStartOS")).focus();
 
             // Check for our testing and enrichment core, which
             // may be referenced here (from index.html) as function Glados().
@@ -49,15 +49,16 @@ module TSOS {
                 // the global (and properly capitalized) _GLaDOS variable.
                 _GLaDOS = new Glados();
                 _GLaDOS.init();
-
-                setInterval(function () {
-                    var dateTime = document.getElementById("dateTime");
-
-                    if (dateTime) {
-                        dateTime.innerHTML = new Date().toLocaleString();
-                    }
-                }, 1000);
             }
+
+            // Update the taskbar date and time every second.
+            setInterval(function () {
+                var dateTime = document.getElementById("dateTime");
+
+                if (dateTime) {
+                    dateTime.innerHTML = new Date().toLocaleString();
+                }
+            }, 1000);
         }
 
         public static hostLog(msg: string, source: string = "?"): void {
@@ -68,15 +69,58 @@ module TSOS {
             var now: number = new Date().getTime();
 
             // Build the log string.
-            var str: string = "({ clock:" + clock + ", source:" + source + ", msg:" + msg + ", now:" + now  + " })"  + "\n";
+            var str: string =
+                "({ clock:" +
+                clock +
+                ", source:" +
+                source +
+                ", msg:" +
+                msg +
+                ", now:" +
+                now +
+                " })" +
+                "\n";
 
             // Update the log console.
-            var taLog = <HTMLInputElement> document.getElementById("taHostLog");
+            var taLog = <HTMLInputElement>document.getElementById("taHostLog");
             taLog.value = str + taLog.value;
 
             // TODO in the future: Optionally update a log database or some streaming service.
         }
 
+        public static updateCPUDisplay(): void {
+
+            var pc = document.getElementById("cpuPC");
+            var ir = document.getElementById("cpuIR");
+            var acc = document.getElementById("cpuAcc");
+            var x = document.getElementById("cpuX");
+            var y = document.getElementById("cpuY");
+            var z = document.getElementById("cpuZ");
+
+            if (pc) {
+                pc.innerHTML = _CPU.PC.toString();
+            }
+
+            if (ir) {
+                ir.innerHTML = _CPU.IR;
+            }
+
+            if (acc) {
+                acc.innerHTML = _CPU.Acc.toString();
+            }
+
+            if (x) {
+                x.innerHTML = _CPU.Xreg.toString();
+            }
+
+            if (y) {
+                y.innerHTML = _CPU.Yreg.toString();
+            }
+
+            if (z) {
+                z.innerHTML = _CPU.Zflag.toString();
+            }
+        }
 
         //
         // Host Events
@@ -93,23 +137,33 @@ module TSOS {
             document.getElementById("display").focus();
 
             // ... Create and initialize the CPU (because it's part of the hardware)  ...
-            _CPU = new Cpu();  // Note: We could simulate multi-core systems by instantiating more than one instance of the CPU here.
-            _CPU.init();       //       There's more to do, like dealing with scheduling and such, but this would be a start. Pretty cool.
+            _CPU = new Cpu();
+            _CPU.init();
+
+            // Update the CPU display with the initialized values.
+            Control.updateCPUDisplay();
 
             // ... then set the host clock pulse ...
-            _hardwareClockID = setInterval(Devices.hostClockPulse, CPU_CLOCK_INTERVAL);
+            _hardwareClockID = setInterval(
+                Devices.hostClockPulse,
+                CPU_CLOCK_INTERVAL
+            );
+
             // .. and call the OS Kernel Bootstrap routine.
             _Kernel = new Kernel();
-            _Kernel.krnBootstrap();  // _GLaDOS.afterStartup() will get called in there, if configured.
+            _Kernel.krnBootstrap();
         }
 
         public static hostBtnHaltOS_click(btn): void {
             Control.hostLog("Emergency halt", "host");
             Control.hostLog("Attempting Kernel shutdown.", "host");
+
             // Call the OS shutdown routine.
             _Kernel.krnShutdown();
+
             // Stop the interval that's simulating our clock pulse.
             clearInterval(_hardwareClockID);
+
             // TODO: Is there anything else we need to do here?
         }
 
