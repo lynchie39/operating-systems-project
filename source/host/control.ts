@@ -194,6 +194,8 @@ module TSOS {
                     "<td>" + pcb.partition + "</td>" +
                     "<td>" + pcb.base + "</td>" +
                     "<td>" + pcb.limit + "</td>" +
+                    "<td>" + pcb.turnaroundTime + "</td>" +
+                    "<td>" + pcb.waitTime + "</td>" +
                     "</tr>";
             }
 

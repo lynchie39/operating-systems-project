@@ -154,6 +154,21 @@ module TSOS {
         }
 
 
+        public updateProcessTimes(): void {
+            for (var i = 0; i < _ResidentList.length; i++) {
+                var pcb = _ResidentList[i];
+
+                if (pcb.state === "Ready" || pcb.state === "Running") {
+                    pcb.turnaroundTime++;
+                }
+
+                if (pcb.state === "Ready") {
+                    pcb.waitTime++;
+                }
+            }
+        }
+
+
         public krnOnCPUClockPulse() {
 
             /*
@@ -168,6 +183,14 @@ module TSOS {
                perform one CPU cycle.
             */
 
+
+            // Count active scheduling ticks, not paused single-step ticks.
+            if (!_SingleStep || _NextStep) {
+                if (_CPU.isExecuting ||
+                    (_ReadyQueue != null && _ReadyQueue.getSize() > 0)) {
+                    this.updateProcessTimes();
+                }
+            }
 
             // Check for an interrupt first.
             if (
@@ -340,6 +363,9 @@ module TSOS {
                     "Idle"
                 );
             }
+
+            // Refresh process statistics after each clock pulse.
+            Control.updateProcessQueueDisplay();
         }
 
 

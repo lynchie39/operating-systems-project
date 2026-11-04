@@ -22,7 +22,10 @@ module TSOS {
 
             public partition: number = -1,
             public base: number = 0,
-            public limit: number = 255
+            public limit: number = 255,
+
+            public turnaroundTime: number = 0,
+            public waitTime: number = 0
         ) {
         }
     }
