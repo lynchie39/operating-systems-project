@@ -154,6 +154,14 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // q
+            sc = new ShellCommand(
+                this.shellQuantum,
+                "q",
+                "<int> - Sets the Round Robin quantum."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // ps
             sc = new ShellCommand(
                 this.shellPs,
@@ -946,6 +954,48 @@ module TSOS {
                 "Running all processes."
             );
         }
+
+        public shellQuantum(args: string[]) {
+
+            if (
+                args.length < 1
+            ) {
+
+                _StdOut.putText(
+                    "Usage: q <int>"
+                );
+
+                return;
+            }
+
+            var quantum =
+                parseInt(
+                    args[0]
+                );
+
+            if (
+                isNaN(quantum) ||
+                quantum <= 0
+            ) {
+
+                _StdOut.putText(
+                    "Quantum must be a positive integer."
+                );
+
+                return;
+            }
+
+            _CpuScheduler.quantum =
+                quantum;
+
+            _CpuScheduler.resetCycleCount();
+
+            _StdOut.putText(
+                "Quantum set to " +
+                quantum
+            );
+        }
+
 
         public shellPs(args: string[]) {
 
