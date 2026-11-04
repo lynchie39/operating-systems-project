@@ -56,6 +56,11 @@ module TSOS {
                 new CpuScheduler();
 
 
+            // Initialize dispatcher.
+            _Dispatcher =
+                new Dispatcher();
+
+
             // Initialize the console.
             _Console =
                 new Console();
@@ -179,6 +184,7 @@ module TSOS {
                     interrupt.params
                 );
 
+
             } else if (
                 _CPU.isExecuting
             ) {
@@ -192,17 +198,44 @@ module TSOS {
                     _CPU.cycle();
 
 
-                    // Count completed CPU cycles
-                    // for Round Robin scheduling.
+                    // If the process terminated during
+                    // the instruction, run the next process.
                     if (
+                        !_CPU.isExecuting
+                    ) {
+
+                        if (
+                            _CpuScheduler != null
+                        ) {
+
+                            _CpuScheduler.resetCycleCount();
+                        }
+
+
+                        if (
+                            _ReadyQueue != null &&
+                            _ReadyQueue.getSize() > 0
+                        ) {
+
+                            _KernelInterruptQueue.enqueue(
+                                new Interrupt(
+                                    CONTEXT_SWITCH_IRQ,
+                                    []
+                                )
+                            );
+                        }
+
+
+                    } else if (
                         _CpuScheduler != null
                     ) {
 
+                        // Count the completed CPU cycle.
                         _CpuScheduler.incrementCycleCount();
 
 
-                        // Check whether the current process
-                        // has used its full quantum.
+                        // If the quantum has expired,
+                        // request a software context switch.
                         if (
                             _CpuScheduler.shouldContextSwitch()
                         ) {
@@ -217,15 +250,12 @@ module TSOS {
                             );
 
 
-                            /*
-                             * The actual context switch will be
-                             * implemented in Issue #46.
-                             *
-                             * For now, reset the count so the
-                             * current process can continue running
-                             * without breaking the OS.
-                             */
-                            _CpuScheduler.resetCycleCount();
+                            _KernelInterruptQueue.enqueue(
+                                new Interrupt(
+                                    CONTEXT_SWITCH_IRQ,
+                                    []
+                                )
+                            );
                         }
                     }
 
@@ -235,17 +265,64 @@ module TSOS {
                     _NextStep
                 ) {
 
-                    // Run exactly one instruction.
+                    // Execute exactly one instruction.
                     _CPU.cycle();
 
 
-                    // Count this completed instruction
-                    // as one CPU cycle.
                     if (
+                        !_CPU.isExecuting
+                    ) {
+
+                        if (
+                            _CpuScheduler != null
+                        ) {
+
+                            _CpuScheduler.resetCycleCount();
+                        }
+
+
+                        if (
+                            _ReadyQueue != null &&
+                            _ReadyQueue.getSize() > 0
+                        ) {
+
+                            _KernelInterruptQueue.enqueue(
+                                new Interrupt(
+                                    CONTEXT_SWITCH_IRQ,
+                                    []
+                                )
+                            );
+                        }
+
+
+                    } else if (
                         _CpuScheduler != null
                     ) {
 
                         _CpuScheduler.incrementCycleCount();
+
+
+                        if (
+                            _CpuScheduler.shouldContextSwitch()
+                        ) {
+
+                            this.krnTrace(
+                                "Quantum expired for PID " +
+                                (
+                                    _CurrentPCB != null
+                                        ? _CurrentPCB.pid
+                                        : "unknown"
+                                )
+                            );
+
+
+                            _KernelInterruptQueue.enqueue(
+                                new Interrupt(
+                                    CONTEXT_SWITCH_IRQ,
+                                    []
+                                )
+                            );
+                        }
                     }
 
 
@@ -254,6 +331,7 @@ module TSOS {
                     _NextStep =
                         false;
                 }
+
 
             } else {
 
@@ -320,6 +398,13 @@ module TSOS {
                     break;
 
 
+                case CONTEXT_SWITCH_IRQ:
+
+                    _Dispatcher.contextSwitch();
+
+                    break;
+
+
                 default:
 
                     this.krnTrapError(
@@ -336,8 +421,8 @@ module TSOS {
         public krnTimerISR() {
 
             // The built-in TIMER Interrupt Service Routine.
-            // Context switching will be implemented
-            // when the dispatcher is added.
+            // Round Robin scheduling uses the
+            // context-switch software interrupt.
         }
 
 
