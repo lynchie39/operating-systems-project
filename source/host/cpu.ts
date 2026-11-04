@@ -35,15 +35,31 @@ module TSOS {
             this.isExecuting = false;
         }
 
+        // Stop the current instruction immediately if protected memory access fails.
+        private readProtected(address: number): string {
+            var value = _MemoryAccessor.readLogical(address);
+            if (!this.isExecuting) {
+                throw "CPU_MEMORY_VIOLATION";
+            }
+            return value;
+        }
+
+        private writeProtected(address: number, value: string): void {
+            _MemoryAccessor.writeLogical(address, value);
+            if (!this.isExecuting) {
+                throw "CPU_MEMORY_VIOLATION";
+            }
+        }
+
         private getAddress(): number {
 
             var lowByte =
-                _MemoryAccessor.readLogical(
+                this.readProtected(
                     this.PC + 1
                 );
 
             var highByte =
-                _MemoryAccessor.readLogical(
+                this.readProtected(
                     this.PC + 2
                 );
 
@@ -59,10 +75,12 @@ module TSOS {
                 "CPU cycle"
             );
 
+            try {
+
             // Fetch the next instruction using the
             // current process's logical address space.
             this.IR =
-                _MemoryAccessor.readLogical(
+                this.readProtected(
                     this.PC
                 );
 
@@ -76,7 +94,7 @@ module TSOS {
 
                     this.Acc =
                         parseInt(
-                            _MemoryAccessor.readLogical(
+                            this.readProtected(
                                 this.PC
                             ),
                             16
@@ -95,7 +113,7 @@ module TSOS {
 
                     this.Acc =
                         parseInt(
-                            _MemoryAccessor.readLogical(
+                            this.readProtected(
                                 loadAccAddress
                             ),
                             16
@@ -126,7 +144,7 @@ module TSOS {
                             "0" + storeValue;
                     }
 
-                    _MemoryAccessor.writeLogical(
+                    this.writeProtected(
                         storeAddress,
                         storeValue
                     );
@@ -146,7 +164,7 @@ module TSOS {
 
                     var addValue =
                         parseInt(
-                            _MemoryAccessor.readLogical(
+                            this.readProtected(
                                 addAddress
                             ),
                             16
@@ -172,7 +190,7 @@ module TSOS {
 
                     this.Xreg =
                         parseInt(
-                            _MemoryAccessor.readLogical(
+                            this.readProtected(
                                 this.PC
                             ),
                             16
@@ -191,7 +209,7 @@ module TSOS {
 
                     this.Xreg =
                         parseInt(
-                            _MemoryAccessor.readLogical(
+                            this.readProtected(
                                 loadXAddress
                             ),
                             16
@@ -210,7 +228,7 @@ module TSOS {
 
                     this.Yreg =
                         parseInt(
-                            _MemoryAccessor.readLogical(
+                            this.readProtected(
                                 this.PC
                             ),
                             16
@@ -229,7 +247,7 @@ module TSOS {
 
                     this.Yreg =
                         parseInt(
-                            _MemoryAccessor.readLogical(
+                            this.readProtected(
                                 loadYAddress
                             ),
                             16
@@ -258,7 +276,7 @@ module TSOS {
 
                     var compareValue =
                         parseInt(
-                            _MemoryAccessor.readLogical(
+                            this.readProtected(
                                 compareAddress
                             ),
                             16
@@ -288,7 +306,7 @@ module TSOS {
 
                     var branchOffset =
                         parseInt(
-                            _MemoryAccessor.readLogical(
+                            this.readProtected(
                                 this.PC
                             ),
                             16
@@ -330,7 +348,7 @@ module TSOS {
 
                     var incrementValue =
                         parseInt(
-                            _MemoryAccessor.readLogical(
+                            this.readProtected(
                                 incrementAddress
                             ),
                             16
@@ -354,7 +372,7 @@ module TSOS {
                             incrementHexValue;
                     }
 
-                    _MemoryAccessor.writeLogical(
+                    this.writeProtected(
                         incrementAddress,
                         incrementHexValue
                     );
@@ -392,7 +410,7 @@ module TSOS {
                             "";
 
                         while (
-                            _MemoryAccessor.readLogical(
+                            this.readProtected(
                                 stringAddress
                             ) !== "00"
                         ) {
@@ -400,7 +418,7 @@ module TSOS {
                             output +=
                                 String.fromCharCode(
                                     parseInt(
-                                        _MemoryAccessor.readLogical(
+                                        this.readProtected(
                                             stringAddress
                                         ),
                                         16
@@ -463,12 +481,33 @@ module TSOS {
                             "Terminated";
                     }
 
-                    _Kernel.krnTrapError(
-                        "Invalid Op Code: " +
-                        this.IR
+                    var failedPID =
+                        _CurrentPCB != null
+                            ? _CurrentPCB.pid.toString()
+                            : "unknown";
+
+                    _Kernel.krnTrace(
+                        "PID " + failedPID +
+                        " terminated: invalid opcode " + this.IR
                     );
 
+                    _StdOut.advanceLine();
+                    _StdOut.putText(
+                        "PID " + failedPID +
+                        " terminated: invalid opcode " + this.IR
+                    );
+                    _StdOut.advanceLine();
+                    _OsShell.putPrompt();
+
                     break;
+            }
+
+            } catch (error) {
+                // The memory accessor already reported and terminated the process.
+                // Re-throw unrelated errors instead of hiding programming bugs.
+                if (error !== "CPU_MEMORY_VIOLATION") {
+                    throw error;
+                }
             }
 
 
