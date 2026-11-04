@@ -118,6 +118,7 @@ module TSOS {
         public static updatePCBDisplay(): void {
 
             if (_CurrentPCB == null) {
+                Control.updateProcessQueueDisplay();
                 return;
             }
 
@@ -161,6 +162,42 @@ module TSOS {
             if (z) {
                 z.innerHTML = _CurrentPCB.zFlag.toString();
             }
+
+            Control.updateProcessQueueDisplay();
+        }
+
+        public static updateProcessQueueDisplay(): void {
+
+            var processQueueBody =
+                document.getElementById("processQueueBody");
+
+            if (!processQueueBody) {
+                return;
+            }
+
+            var output = "";
+
+            for (var i = 0; i < _ResidentList.length; i++) {
+
+                var pcb = _ResidentList[i];
+
+                output +=
+                    "<tr>" +
+                    "<td>" + pcb.pid + "</td>" +
+                    "<td>" + pcb.state + "</td>" +
+                    "<td>" + pcb.pc + "</td>" +
+                    "<td>" + pcb.ir + "</td>" +
+                    "<td>" + pcb.acc + "</td>" +
+                    "<td>" + pcb.xReg + "</td>" +
+                    "<td>" + pcb.yReg + "</td>" +
+                    "<td>" + pcb.zFlag + "</td>" +
+                    "<td>" + pcb.partition + "</td>" +
+                    "<td>" + pcb.base + "</td>" +
+                    "<td>" + pcb.limit + "</td>" +
+                    "</tr>";
+            }
+
+            processQueueBody.innerHTML = output;
         }
 
         public static updateMemoryDisplay(): void {
@@ -193,6 +230,8 @@ module TSOS {
             }
 
             memoryTable.innerHTML = output;
+
+            Control.updateProcessQueueDisplay();
         }
 
         //
@@ -237,6 +276,9 @@ module TSOS {
 
             // Show initialized memory.
             Control.updateMemoryDisplay();
+
+            // Show initialized process queue.
+            Control.updateProcessQueueDisplay();
         }
 
         public static hostBtnHaltOS_click(btn): void {
@@ -265,7 +307,6 @@ module TSOS {
             if (_SingleStep) {
 
                 btn.value = "Single Step: ON";
-
                 stepButton.disabled = false;
 
                 // Make sure an old step request does not carry over.
@@ -274,7 +315,6 @@ module TSOS {
             } else {
 
                 btn.value = "Single Step";
-
                 stepButton.disabled = true;
 
                 // Resume normal execution.
@@ -288,7 +328,6 @@ module TSOS {
         public static hostBtnStep_click(btn): void {
 
             if (_SingleStep && _CPU.isExecuting) {
-
                 // Allow exactly one CPU cycle on the next clock pulse.
                 _NextStep = true;
             }

@@ -17,7 +17,7 @@
 
     <!-- Globals CONSTANTS and _Variables. Must be included first. -->
     <script type="text/javascript"
-            src="distrib/globals.js?v=46">
+            src="distrib/globals.js?v=48">
     </script>
 
 
@@ -304,6 +304,51 @@
             </tr>
 
         </table>
+
+    </div>
+
+
+    <!-- Process Queue Display -->
+    <div id="processQueueStatus"
+         style="margin-left:520px; margin-top:12px;">
+
+        <h3>Process Queue</h3>
+
+        <div style="
+            width: 700px;
+            overflow-x: auto;
+        ">
+
+            <table border="1"
+                   style="
+                       border-collapse: collapse;
+                       min-width: 680px;
+                   ">
+
+                <thead>
+
+                    <tr>
+                        <th>PID</th>
+                        <th>State</th>
+                        <th>PC</th>
+                        <th>IR</th>
+                        <th>Acc</th>
+                        <th>X</th>
+                        <th>Y</th>
+                        <th>Z</th>
+                        <th>Partition</th>
+                        <th>Base</th>
+                        <th>Limit</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="processQueueBody">
+                </tbody>
+
+            </table>
+
+        </div>
 
     </div>
 
