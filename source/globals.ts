@@ -86,6 +86,9 @@ var _MemoryAccessor: TSOS.MemoryAccessor;
 
 var _MemoryManager: TSOS.MemoryManager;
 
+// Disk hardware.
+var _Disk: TSOS.Disk = null;
+
 
 // Process management.
 var _NextPID: number = 0;

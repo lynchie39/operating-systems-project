@@ -50,6 +50,9 @@ module TSOS {
             _MemoryManager =
                 new MemoryManager();
 
+            // Initialize disk hardware.
+            _Disk = new Disk();
+            _Disk.init();
 
             // Initialize CPU scheduler.
             _CpuScheduler =
