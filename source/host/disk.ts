@@ -104,7 +104,6 @@ module TSOS {
 
             for (var s = 0; s < this.sectors; s++) {
                 for (var b = 0; b < this.blocks; b++) {
-
                     var address = this.getTSB(0, s, b);
 
                     if (address !== "0:0:0") {
@@ -191,6 +190,61 @@ module TSOS {
                 return true;
 
             } catch (error) {
+                return false;
+            }
+        }
+
+        // Create an unused 64-character block.
+        public createEmptyBlock(): string {
+
+            var data = "";
+
+            for (var i = 0; i < this.getDataSize(); i++) {
+                data += "0";
+            }
+
+            return "0---" + data;
+        }
+
+        // Initialize every physical block on the disk.
+        public format(): boolean {
+
+            if (!this.isAvailable) {
+                return false;
+            }
+
+            try {
+                sessionStorage.removeItem(
+                    this.storagePrefix + "formatted"
+                );
+
+                var addresses = this.getAllBlocks();
+                var emptyBlock = this.createEmptyBlock();
+
+                for (var i = 0; i < addresses.length; i++) {
+
+                    if (!this.writeBlock(addresses[i], emptyBlock)) {
+                        return false;
+                    }
+                }
+
+                // Reserve the master block.
+                if (!this.writeBlock(
+                    "0:0:0",
+                    "1---" + emptyBlock.substring(4)
+                )) {
+                    return false;
+                }
+
+                sessionStorage.setItem(
+                    this.storagePrefix + "formatted",
+                    "true"
+                );
+
+                return true;
+
+            } catch (error) {
+                console.error("Disk formatting failed:", error);
                 return false;
             }
         }

@@ -104,5 +104,15 @@ module TSOS {
 
             return _Disk.getDataBlocks();
         }
+
+        // Format the entire simulated disk.
+        public format(): boolean {
+
+            if (!this.isReady()) {
+                return false;
+            }
+
+            return _Disk.format();
+        }
     }
 }

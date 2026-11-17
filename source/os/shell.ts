@@ -178,6 +178,14 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // format
+            sc = new ShellCommand(
+                this.shellFormat,
+                "format",
+                "- Initializes all blocks on the simulated disk."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // kill
             sc = new ShellCommand(
                 this.shellKill,
@@ -1061,6 +1069,30 @@ module TSOS {
             _StdOut.putText(
                 "Memory cleared."
             );
+        }
+
+        public shellFormat(args: string[]): void {
+
+            if (_CPU.isExecuting) {
+                _StdOut.putText("Cannot format disk while a process is running.");
+                return;
+            }
+
+            if (args.length > 0) {
+                _StdOut.putText("Usage: format");
+                return;
+            }
+
+            if (_krnDiskDriver == null || !_krnDiskDriver.isReady()) {
+                _StdOut.putText("Disk driver is unavailable.");
+                return;
+            }
+
+            if (_krnDiskDriver.format()) {
+                _StdOut.putText("Disk formatted successfully.");
+            } else {
+                _StdOut.putText("Disk formatting failed.");
+            }
         }
 
         public shellKill(args: string[]) {
