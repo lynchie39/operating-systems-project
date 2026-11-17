@@ -186,6 +186,14 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // create
+            sc = new ShellCommand(
+                this.shellCreate,
+                "create",
+                "<filename> - Creates a new empty file on disk."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // kill
             sc = new ShellCommand(
                 this.shellKill,
@@ -1092,6 +1100,46 @@ module TSOS {
                 _StdOut.putText("Disk formatted successfully.");
             } else {
                 _StdOut.putText("Disk formatting failed.");
+            }
+        }
+
+        public shellCreate(args: string[]): void {
+
+            if (args == null || args.length !== 1) {
+                _StdOut.putText("Usage: create <filename>");
+                return;
+            }
+
+            if (_krnDiskDriver == null) {
+                _StdOut.putText("Disk driver is unavailable.");
+                return;
+            }
+
+            var filename = args[0];
+            var result = _krnDiskDriver.createFile(filename);
+
+            switch (result) {
+                case "created":
+                    _StdOut.putText("File created: " + filename);
+                    break;
+                case "unformatted":
+                    _StdOut.putText("Disk is not formatted. Run format first.");
+                    break;
+                case "invalid-name":
+                    _StdOut.putText("Invalid filename. Use 1-24 letters, numbers, periods, underscores, or hyphens.");
+                    break;
+                case "duplicate":
+                    _StdOut.putText("File already exists: " + filename);
+                    break;
+                case "directory-full":
+                    _StdOut.putText("Directory is full.");
+                    break;
+                case "driver-unavailable":
+                    _StdOut.putText("Disk driver is unavailable.");
+                    break;
+                default:
+                    _StdOut.putText("File creation failed due to a disk error.");
+                    break;
             }
         }
 
