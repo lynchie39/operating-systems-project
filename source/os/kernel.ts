@@ -85,6 +85,14 @@ module TSOS {
                 "Loading the keyboard device driver."
             );
 
+            // Load the Disk System Device Driver.
+            this.krnTrace("Loading the disk device driver.");
+
+            _krnDiskDriver = new DeviceDriverDisk();
+            _krnDiskDriver.driverEntry();
+
+            this.krnTrace(_krnDiskDriver.status);
+
             _krnKeyboardDriver =
                 new DeviceDriverKeyboard();
 
