@@ -223,5 +223,95 @@ module TSOS {
 
             return "created";
         }
+
+        // Read a file by following its linked data blocks.
+        // Each data block stores up to 30 bytes as 60 hex characters.
+        public readFile(filename: string): { status: string; content: string } {
+
+            if (!this.isReady()) {
+                return { status: "driver-unavailable", content: "" };
+            }
+
+            if (!this.isFormatted()) {
+                return { status: "unformatted", content: "" };
+            }
+
+            var directoryAddress = this.findFile(filename);
+
+            if (directoryAddress === null) {
+                return { status: "not-found", content: "" };
+            }
+
+            var directoryBlock = this.readBlock(directoryAddress);
+
+            if (directoryBlock === null || directoryBlock.length !== 64) {
+                return { status: "disk-error", content: "" };
+            }
+
+            var sizeHex = directoryBlock.substring(12, 16);
+
+            if (!/^[0-9A-Fa-f]{4}$/.test(sizeHex)) {
+                return { status: "disk-error", content: "" };
+            }
+
+            var remaining = parseInt(sizeHex, 16);
+            var pointer = directoryBlock.substring(1, 4);
+
+            if (remaining === 0) {
+                return pointer === "---"
+                    ? { status: "success", content: "" }
+                    : { status: "disk-error", content: "" };
+            }
+
+            var content = "";
+            var visited: { [address: string]: boolean } = {};
+
+            while (remaining > 0) {
+
+                // Pointers store three TSB digits, e.g. 100 = 1:0:0.
+                if (!/^[1-3][0-7][0-7]$/.test(pointer)) {
+                    return { status: "disk-error", content: "" };
+                }
+
+                var address = pointer.charAt(0) + ":" +
+                              pointer.charAt(1) + ":" +
+                              pointer.charAt(2);
+
+                if (visited[address]) {
+                    return { status: "disk-error", content: "" };
+                }
+
+                visited[address] = true;
+
+                var block = this.readBlock(address);
+
+                if (block === null || block.length !== 64 ||
+                    block.charAt(0) !== "1") {
+                    return { status: "disk-error", content: "" };
+                }
+
+                var bytesToRead = Math.min(remaining, 30);
+                var encodedData = block.substring(4, 4 + bytesToRead * 2);
+
+                if (!/^[0-9A-Fa-f]*$/.test(encodedData)) {
+                    return { status: "disk-error", content: "" };
+                }
+
+                for (var i = 0; i < bytesToRead * 2; i += 2) {
+                    content += String.fromCharCode(
+                        parseInt(encodedData.substring(i, i + 2), 16)
+                    );
+                }
+
+                remaining -= bytesToRead;
+                pointer = block.substring(1, 4);
+            }
+
+            if (pointer !== "---") {
+                return { status: "disk-error", content: "" };
+            }
+
+            return { status: "success", content: content };
+        }
     }
 }

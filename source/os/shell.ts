@@ -194,6 +194,14 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // read
+            sc = new ShellCommand(
+                this.shellRead,
+                "read",
+                "<filename> - Displays the contents of a file."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // kill
             sc = new ShellCommand(
                 this.shellKill,
@@ -1139,6 +1147,42 @@ module TSOS {
                     break;
                 default:
                     _StdOut.putText("File creation failed due to a disk error.");
+                    break;
+            }
+        }
+
+        public shellRead(args: string[]): void {
+
+            if (args == null || args.length !== 1) {
+                _StdOut.putText("Usage: read <filename>");
+                return;
+            }
+
+            if (_krnDiskDriver == null) {
+                _StdOut.putText("Disk driver is unavailable.");
+                return;
+            }
+
+            var filename = args[0];
+            var result = _krnDiskDriver.readFile(filename);
+
+            switch (result.status) {
+                case "success":
+                    _StdOut.putText(
+                        result.content.length > 0 ? result.content : "(empty file)"
+                    );
+                    break;
+                case "not-found":
+                    _StdOut.putText("File not found: " + filename);
+                    break;
+                case "unformatted":
+                    _StdOut.putText("Disk is not formatted. Run format first.");
+                    break;
+                case "driver-unavailable":
+                    _StdOut.putText("Disk driver is unavailable.");
+                    break;
+                default:
+                    _StdOut.putText("File read failed due to a disk error.");
                     break;
             }
         }
