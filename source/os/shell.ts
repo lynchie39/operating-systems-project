@@ -202,6 +202,14 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // write
+            sc = new ShellCommand(
+                this.shellWrite,
+                "write",
+                '<filename> "data" - Writes quoted text to a file.'
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // kill
             sc = new ShellCommand(
                 this.shellKill,
@@ -239,6 +247,12 @@ module TSOS {
 
             var args =
                 userCommand.args;
+
+            // Preserve the original capitalization, spaces, and quoted
+            // file contents. parseInput lowercases ordinary arguments.
+            if (cmd === "write") {
+                args = [buffer];
+            }
 
             var index: number = 0;
             var found: boolean = false;
@@ -1183,6 +1197,50 @@ module TSOS {
                     break;
                 default:
                     _StdOut.putText("File read failed due to a disk error.");
+                    break;
+            }
+        }
+
+        public shellWrite(args: string[]): void {
+
+            var input = args != null && args.length > 0 ? args[0] : "";
+            var match = /^\s*write\s+([^\s"]+)\s+"([^"\r\n]*)"\s*$/i.exec(input);
+
+            if (match === null) {
+                _StdOut.putText('Usage: write <filename> "data"');
+                return;
+            }
+
+            if (_krnDiskDriver == null) {
+                _StdOut.putText("Disk driver is unavailable.");
+                return;
+            }
+
+            var filename = match[1];
+            var data = match[2];
+            var result = _krnDiskDriver.writeFile(filename, data);
+
+            switch (result) {
+                case "written":
+                    _StdOut.putText("File written: " + filename);
+                    break;
+                case "not-found":
+                    _StdOut.putText("File not found: " + filename);
+                    break;
+                case "unformatted":
+                    _StdOut.putText("Disk is not formatted. Run format first.");
+                    break;
+                case "disk-full":
+                    _StdOut.putText("Not enough free disk space.");
+                    break;
+                case "invalid-data":
+                    _StdOut.putText("Only ASCII text is supported for now.");
+                    break;
+                case "driver-unavailable":
+                    _StdOut.putText("Disk driver is unavailable.");
+                    break;
+                default:
+                    _StdOut.putText("File write failed due to a disk error.");
                     break;
             }
         }

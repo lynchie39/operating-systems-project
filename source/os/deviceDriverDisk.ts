@@ -313,5 +313,158 @@ module TSOS {
 
             return { status: "success", content: content };
         }
+
+        // Write a file as linked 30-byte data blocks.
+        // Build a fresh chain before replacing the existing file,
+        // so an out-of-space error will not destroy the old contents.
+        public writeFile(filename: string, content: string): string {
+
+            if (!this.isReady()) {
+                return "driver-unavailable";
+            }
+
+            if (!this.isFormatted()) {
+                return "unformatted";
+            }
+
+            var directoryAddress = this.findFile(filename);
+
+            if (directoryAddress === null) {
+                return "not-found";
+            }
+
+            // This version of the file system stores ASCII bytes.
+            if (typeof content !== "string" || !/^[\x00-\x7F]*$/.test(content)) {
+                return "invalid-data";
+            }
+
+            var directoryBlock = this.readBlock(directoryAddress);
+
+            if (directoryBlock === null || directoryBlock.length !== 64) {
+                return "disk-error";
+            }
+
+            // Verify and remember the old chain before changing anything.
+            var oldSizeHex = directoryBlock.substring(12, 16);
+
+            if (!/^[0-9A-Fa-f]{4}$/.test(oldSizeHex)) {
+                return "disk-error";
+            }
+
+            var oldRemaining = parseInt(oldSizeHex, 16);
+            var oldPointer = directoryBlock.substring(1, 4);
+            var oldAddresses: string[] = [];
+            var visited: { [address: string]: boolean } = {};
+
+            while (oldRemaining > 0) {
+
+                if (!/^[1-3][0-7][0-7]$/.test(oldPointer)) {
+                    return "disk-error";
+                }
+
+                var oldAddress = oldPointer.charAt(0) + ":" +
+                                 oldPointer.charAt(1) + ":" +
+                                 oldPointer.charAt(2);
+
+                if (visited[oldAddress]) {
+                    return "disk-error";
+                }
+
+                visited[oldAddress] = true;
+                var oldBlock = this.readBlock(oldAddress);
+
+                if (oldBlock === null || oldBlock.length !== 64 ||
+                    oldBlock.charAt(0) !== "1") {
+                    return "disk-error";
+                }
+
+                oldAddresses.push(oldAddress);
+                oldRemaining -= Math.min(oldRemaining, 30);
+                oldPointer = oldBlock.substring(1, 4);
+            }
+
+            if (oldPointer !== "---") {
+                return "disk-error";
+            }
+
+            var requiredBlocks = Math.ceil(content.length / 30);
+            var freeAddresses: string[] = [];
+            var addresses = this.getDataBlocks();
+
+            for (var i = 0; i < addresses.length &&
+                 freeAddresses.length < requiredBlocks; i++) {
+
+                var block = this.readBlock(addresses[i]);
+
+                if (block === null || block.length !== 64 ||
+                    (block.charAt(0) !== "0" && block.charAt(0) !== "1")) {
+                    return "disk-error";
+                }
+
+                if (block.charAt(0) === "0") {
+                    freeAddresses.push(addresses[i]);
+                }
+            }
+
+            if (freeAddresses.length < requiredBlocks) {
+                return "disk-full";
+            }
+
+            var writtenAddresses: string[] = [];
+
+            for (var j = 0; j < freeAddresses.length; j++) {
+
+                var chunk = content.substring(j * 30, (j + 1) * 30);
+                var hexData = "";
+
+                for (var k = 0; k < chunk.length; k++) {
+                    var hex = chunk.charCodeAt(k).toString(16).toUpperCase();
+                    hexData += (hex.length < 2 ? "0" : "") + hex;
+                }
+
+                while (hexData.length < 60) {
+                    hexData += "0";
+                }
+
+                var nextPointer = j + 1 < freeAddresses.length
+                    ? freeAddresses[j + 1].replace(/:/g, "")
+                    : "---";
+
+                var dataBlock = "1" + nextPointer + hexData;
+
+                if (!this.writeBlock(freeAddresses[j], dataBlock)) {
+                    for (var x = 0; x < writtenAddresses.length; x++) {
+                        this.writeBlock(writtenAddresses[x], _Disk.createEmptyBlock());
+                    }
+                    return "disk-error";
+                }
+
+                writtenAddresses.push(freeAddresses[j]);
+            }
+
+            var firstPointer = freeAddresses.length > 0
+                ? freeAddresses[0].replace(/:/g, "")
+                : "---";
+            var sizeHex = ("0000" + content.length.toString(16).toUpperCase()).slice(-4);
+            var newDirectoryBlock = "1" + firstPointer +
+                directoryBlock.substring(4, 12) + sizeHex +
+                directoryBlock.substring(16);
+
+            if (!this.writeBlock(directoryAddress, newDirectoryBlock)) {
+                for (var y = 0; y < writtenAddresses.length; y++) {
+                    this.writeBlock(writtenAddresses[y], _Disk.createEmptyBlock());
+                }
+                return "disk-error";
+            }
+
+            // The directory now points to the new data; release the old chain.
+            for (var z = 0; z < oldAddresses.length; z++) {
+                if (!this.writeBlock(oldAddresses[z], _Disk.createEmptyBlock())) {
+                    return "disk-error";
+                }
+            }
+
+            return "written";
+        }
     }
 }
