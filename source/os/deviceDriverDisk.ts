@@ -619,5 +619,94 @@ module TSOS {
 
             return "written";
         }
+        // Copy a file into a new, independent directory entry and data chain.
+        public copyFile(source: string, destination: string): string {
+
+            if (!this.isReady()) {
+                return "driver-unavailable";
+            }
+
+            if (!this.isFormatted()) {
+                return "unformatted";
+            }
+
+            if (this.findFile(source) === null) {
+                return "not-found";
+            }
+
+            if (!/^[a-zA-Z0-9._-]{1,24}$/.test(destination)) {
+                return "invalid-name";
+            }
+
+            if (this.findFile(destination) !== null) {
+                return "duplicate";
+            }
+
+            // Read the source before allocating anything on disk.
+            var original = this.readFile(source);
+
+            if (original.status !== "success") {
+                return original.status;
+            }
+
+            var created = this.createFile(destination);
+
+            if (created !== "created") {
+                return created;
+            }
+
+            var written = this.writeFile(destination, original.content);
+
+            if (written !== "written") {
+                // A failed copy must not leave a partial destination file.
+                this.deleteFile(destination);
+                return written;
+            }
+
+            return "copied";
+        }
+
+        // Rename a file by updating its directory entry only.
+        // Preserve the data-block chain, file size, and creation time.
+        public renameFile(source: string, destination: string): string {
+
+            if (!this.isReady()) {
+                return "driver-unavailable";
+            }
+
+            if (!this.isFormatted()) {
+                return "unformatted";
+            }
+
+            var address = this.findFile(source);
+
+            if (address === null) {
+                return "not-found";
+            }
+
+            if (!/^[a-zA-Z0-9._-]{1,24}$/.test(destination)) {
+                return "invalid-name";
+            }
+
+            if (this.findFile(destination) !== null) {
+                return "duplicate";
+            }
+
+            var entry = this.readBlock(address);
+
+            if (entry === null || entry.length !== 64 ||
+                entry.charAt(0) !== "1") {
+                return "disk-error";
+            }
+
+            // The first 16 characters contain allocation, pointer,
+            // original creation date, and file size.
+            var renamed = entry.substring(0, 16) +
+                          this.encodeFileName(destination);
+
+            return this.writeBlock(address, renamed)
+                ? "renamed" : "disk-error";
+        }
+
     }
 }

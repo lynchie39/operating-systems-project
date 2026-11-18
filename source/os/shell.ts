@@ -226,6 +226,23 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+
+            // copy
+            sc = new ShellCommand(
+                this.shellCopy,
+                "copy",
+                "<source> <destination> - Copies a file to a new filename."
+            );
+            this.commandList[this.commandList.length] = sc;
+
+            // rename
+            sc = new ShellCommand(
+                this.shellRename,
+                "rename",
+                "<current> <new> - Renames an existing file."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // kill
             sc = new ShellCommand(
                 this.shellKill,
@@ -1348,6 +1365,91 @@ module TSOS {
                 if (i < result.files.length - 1) {
                     _StdOut.advanceLine();
                 }
+            }
+        }
+
+
+        public shellCopy(args: string[]): void {
+
+            if (args == null || args.length !== 2) {
+                _StdOut.putText("Usage: copy <source> <destination>");
+                return;
+            }
+
+            if (_krnDiskDriver == null) {
+                _StdOut.putText("Disk driver is unavailable.");
+                return;
+            }
+
+            var result = _krnDiskDriver.copyFile(args[0], args[1]);
+
+            switch (result) {
+                case "copied":
+                    _StdOut.putText("File copied: " + args[0] + " to " + args[1]);
+                    break;
+                case "not-found":
+                    _StdOut.putText("File not found: " + args[0]);
+                    break;
+                case "duplicate":
+                    _StdOut.putText("File already exists: " + args[1]);
+                    break;
+                case "invalid-name":
+                    _StdOut.putText("Invalid destination filename.");
+                    break;
+                case "directory-full":
+                    _StdOut.putText("Directory is full.");
+                    break;
+                case "disk-full":
+                    _StdOut.putText("Not enough free disk space.");
+                    break;
+                case "unformatted":
+                    _StdOut.putText("Disk is not formatted. Run format first.");
+                    break;
+                case "driver-unavailable":
+                    _StdOut.putText("Disk driver is unavailable.");
+                    break;
+                default:
+                    _StdOut.putText("File copy failed due to a disk error.");
+                    break;
+            }
+        }
+
+        public shellRename(args: string[]): void {
+
+            if (args == null || args.length !== 2) {
+                _StdOut.putText("Usage: rename <current> <new>");
+                return;
+            }
+
+            if (_krnDiskDriver == null) {
+                _StdOut.putText("Disk driver is unavailable.");
+                return;
+            }
+
+            var result = _krnDiskDriver.renameFile(args[0], args[1]);
+
+            switch (result) {
+                case "renamed":
+                    _StdOut.putText("File renamed: " + args[0] + " to " + args[1]);
+                    break;
+                case "not-found":
+                    _StdOut.putText("File not found: " + args[0]);
+                    break;
+                case "duplicate":
+                    _StdOut.putText("File already exists: " + args[1]);
+                    break;
+                case "invalid-name":
+                    _StdOut.putText("Invalid destination filename.");
+                    break;
+                case "unformatted":
+                    _StdOut.putText("Disk is not formatted. Run format first.");
+                    break;
+                case "driver-unavailable":
+                    _StdOut.putText("Disk driver is unavailable.");
+                    break;
+                default:
+                    _StdOut.putText("File rename failed due to a disk error.");
+                    break;
             }
         }
 
