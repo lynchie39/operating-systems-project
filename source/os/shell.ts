@@ -218,6 +218,14 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // ls
+            sc = new ShellCommand(
+                this.shellLs,
+                "ls",
+                "[-a] - Lists files; -a includes hidden files, sizes, and creation dates."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // kill
             sc = new ShellCommand(
                 this.shellKill,
@@ -1284,6 +1292,62 @@ module TSOS {
                 default:
                     _StdOut.putText("File deletion failed due to a disk error.");
                     break;
+            }
+        }
+
+        public shellLs(args: string[]): void {
+
+            if (args == null) {
+                args = [];
+            }
+
+            if (args.length > 1 ||
+                (args.length === 1 && args[0] !== "-a")) {
+                _StdOut.putText("Usage: ls [-a]");
+                return;
+            }
+
+            if (_krnDiskDriver == null) {
+                _StdOut.putText("Disk driver is unavailable.");
+                return;
+            }
+
+            var showAll = args.length === 1;
+            var result = _krnDiskDriver.listFiles(showAll);
+
+            switch (result.status) {
+                case "unformatted":
+                    _StdOut.putText("Disk is not formatted. Run format first.");
+                    return;
+                case "driver-unavailable":
+                    _StdOut.putText("Disk driver is unavailable.");
+                    return;
+                case "success":
+                    break;
+                default:
+                    _StdOut.putText("File listing failed due to a disk error.");
+                    return;
+            }
+
+            if (result.files.length === 0) {
+                _StdOut.putText("No files found.");
+                return;
+            }
+
+            for (var i = 0; i < result.files.length; i++) {
+                var file = result.files[i];
+                var line = file.name;
+
+                if (showAll) {
+                    line += " | " + file.size + " bytes" +
+                            " | Created: " + file.created.toLocaleString();
+                }
+
+                _StdOut.putText(line);
+
+                if (i < result.files.length - 1) {
+                    _StdOut.advanceLine();
+                }
             }
         }
 

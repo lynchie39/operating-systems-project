@@ -224,6 +224,65 @@ module TSOS {
             return "created";
         }
 
+        // List active directory entries. Hidden files begin with a period.
+        // Directory layout: allocation/link (4), created (8 hex),
+        // size (4 hex), filename (48 hex).
+        public listFiles(includeHidden: boolean = false): {
+            status: string;
+            files: { name: string; size: number; created: Date }[];
+        } {
+
+            var files: { name: string; size: number; created: Date }[] = [];
+
+            if (!this.isReady()) {
+                return { status: "driver-unavailable", files: files };
+            }
+
+            if (!this.isFormatted()) {
+                return { status: "unformatted", files: files };
+            }
+
+            var addresses = this.getDirectoryBlocks();
+
+            for (var i = 0; i < addresses.length; i++) {
+                var block = this.readBlock(addresses[i]);
+
+                if (block === null || block.length !== 64) {
+                    return { status: "disk-error", files: [] };
+                }
+
+                if (block.charAt(0) === "0") {
+                    continue;
+                }
+
+                if (block.charAt(0) !== "1") {
+                    return { status: "disk-error", files: [] };
+                }
+
+                var name = this.decodeFileName(block);
+                var timestampHex = block.substring(4, 12);
+                var sizeHex = block.substring(12, 16);
+
+                if (name === null || name.length === 0 ||
+                    !/^[0-9A-Fa-f]{8}$/.test(timestampHex) ||
+                    !/^[0-9A-Fa-f]{4}$/.test(sizeHex)) {
+                    return { status: "disk-error", files: [] };
+                }
+
+                if (!includeHidden && name.charAt(0) === ".") {
+                    continue;
+                }
+
+                files.push({
+                    name: name,
+                    size: parseInt(sizeHex, 16),
+                    created: new Date(parseInt(timestampHex, 16) * 1000)
+                });
+            }
+
+            return { status: "success", files: files };
+        }
+
         // Read a file by following its linked data blocks.
         // Each data block stores up to 30 bytes as 60 hex characters.
         public readFile(filename: string): { status: string; content: string } {
