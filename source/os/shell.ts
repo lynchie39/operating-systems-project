@@ -210,6 +210,14 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // delete
+            sc = new ShellCommand(
+                this.shellDelete,
+                "delete",
+                "<filename> - Deletes a file from disk."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // kill
             sc = new ShellCommand(
                 this.shellKill,
@@ -1241,6 +1249,40 @@ module TSOS {
                     break;
                 default:
                     _StdOut.putText("File write failed due to a disk error.");
+                    break;
+            }
+        }
+
+        public shellDelete(args: string[]): void {
+
+            if (args == null || args.length !== 1) {
+                _StdOut.putText("Usage: delete <filename>");
+                return;
+            }
+
+            if (_krnDiskDriver == null) {
+                _StdOut.putText("Disk driver is unavailable.");
+                return;
+            }
+
+            var filename = args[0];
+            var result = _krnDiskDriver.deleteFile(filename);
+
+            switch (result) {
+                case "deleted":
+                    _StdOut.putText("File deleted: " + filename);
+                    break;
+                case "not-found":
+                    _StdOut.putText("File not found: " + filename);
+                    break;
+                case "unformatted":
+                    _StdOut.putText("Disk is not formatted. Run format first.");
+                    break;
+                case "driver-unavailable":
+                    _StdOut.putText("Disk driver is unavailable.");
+                    break;
+                default:
+                    _StdOut.putText("File deletion failed due to a disk error.");
                     break;
             }
         }

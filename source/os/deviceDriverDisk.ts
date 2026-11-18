@@ -314,6 +314,100 @@ module TSOS {
             return { status: "success", content: content };
         }
 
+        // Delete a file and free every block in its data chain.
+        // Keep the old bytes as tombstones for future recovery tools.
+        public deleteFile(filename: string): string {
+
+            if (!this.isReady()) {
+                return "driver-unavailable";
+            }
+
+            if (!this.isFormatted()) {
+                return "unformatted";
+            }
+
+            var directoryAddress = this.findFile(filename);
+
+            if (directoryAddress === null) {
+                return "not-found";
+            }
+
+            var directoryBlock = this.readBlock(directoryAddress);
+
+            if (directoryBlock === null || directoryBlock.length !== 64 ||
+                directoryBlock.charAt(0) !== "1") {
+                return "disk-error";
+            }
+
+            var sizeHex = directoryBlock.substring(12, 16);
+
+            if (!/^[0-9A-Fa-f]{4}$/.test(sizeHex)) {
+                return "disk-error";
+            }
+
+            var remaining = parseInt(sizeHex, 16);
+            var pointer = directoryBlock.substring(1, 4);
+            var addresses: string[] = [];
+            var blocks: string[] = [];
+            var visited: { [address: string]: boolean } = {};
+
+            // Validate the entire chain before modifying any blocks.
+            while (remaining > 0) {
+
+                if (!/^[1-3][0-7][0-7]$/.test(pointer)) {
+                    return "disk-error";
+                }
+
+                var address = pointer.charAt(0) + ":" +
+                              pointer.charAt(1) + ":" +
+                              pointer.charAt(2);
+
+                if (visited[address]) {
+                    return "disk-error";
+                }
+
+                visited[address] = true;
+
+                var block = this.readBlock(address);
+
+                if (block === null || block.length !== 64 ||
+                    block.charAt(0) !== "1") {
+                    return "disk-error";
+                }
+
+                addresses.push(address);
+                blocks.push(block);
+                remaining -= Math.min(remaining, 30);
+                pointer = block.substring(1, 4);
+            }
+
+            if (pointer !== "---") {
+                return "disk-error";
+            }
+
+            // Mark data blocks free, retaining their contents and links.
+            for (var i = 0; i < addresses.length; i++) {
+                if (!this.writeBlock(addresses[i], "0" + blocks[i].substring(1))) {
+                    // Best-effort rollback if storage rejects a write.
+                    for (var j = 0; j < i; j++) {
+                        this.writeBlock(addresses[j], blocks[j]);
+                    }
+                    return "disk-error";
+                }
+            }
+
+            // Hide the directory entry from normal file lookups.
+            if (!this.writeBlock(directoryAddress,
+                "0" + directoryBlock.substring(1))) {
+                for (var k = 0; k < addresses.length; k++) {
+                    this.writeBlock(addresses[k], blocks[k]);
+                }
+                return "disk-error";
+            }
+
+            return "deleted";
+        }
+
         // Write a file as linked 30-byte data blocks.
         // Build a fresh chain before replacing the existing file,
         // so an out-of-space error will not destroy the old contents.
