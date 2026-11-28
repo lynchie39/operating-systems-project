@@ -105,6 +105,45 @@ module TSOS {
             return _Disk.format();
         }
 
+        // Quick format clears only the allocation flag and next-block
+        // pointer. The remaining 60 characters remain unchanged, allowing
+        // future recovery of data that has not been overwritten.
+        public quickFormat(): boolean {
+
+            if (!this.isReady() || !this.isFormatted()) {
+                return false;
+            }
+
+            var addresses = this.getAllBlocks();
+            var original: string[] = [];
+
+            // Verify every block before modifying any of them.
+            for (var i = 0; i < addresses.length; i++) {
+                var block = this.readBlock(addresses[i]);
+
+                if (block === null || block.length !== 64) {
+                    return false;
+                }
+
+                original.push(block);
+            }
+
+            for (var j = 0; j < addresses.length; j++) {
+                var header = addresses[j] === "0:0:0" ? "1---" : "0---";
+                var updated = header + original[j].substring(4);
+
+                if (!this.writeBlock(addresses[j], updated)) {
+                    // Restore blocks changed before a write failure.
+                    for (var k = j - 1; k >= 0; k--) {
+                        this.writeBlock(addresses[k], original[k]);
+                    }
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         // Directory records use four metadata characters, followed by:
         // 8 hex characters for the creation timestamp (seconds),
         // 4 hex characters for file size, and 48 for the filename.

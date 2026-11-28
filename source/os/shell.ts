@@ -182,7 +182,7 @@ module TSOS {
             sc = new ShellCommand(
                 this.shellFormat,
                 "format",
-                "- Initializes all blocks on the simulated disk."
+                "[-quick] - Formats the disk or quickly resets allocation metadata."
             );
             this.commandList[this.commandList.length] = sc;
 
@@ -1141,8 +1141,13 @@ module TSOS {
                 return;
             }
 
-            if (args.length > 0) {
-                _StdOut.putText("Usage: format");
+            if (args == null) {
+                args = [];
+            }
+
+            if (args.length > 1 ||
+                (args.length === 1 && args[0] !== "-quick")) {
+                _StdOut.putText("Usage: format [-quick]");
                 return;
             }
 
@@ -1151,10 +1156,26 @@ module TSOS {
                 return;
             }
 
-            if (_krnDiskDriver.format()) {
-                _StdOut.putText("Disk formatted successfully.");
+            if (args.length === 1) {
+
+                if (!_krnDiskDriver.isFormatted()) {
+                    _StdOut.putText("Disk is not formatted. Run format first.");
+                    return;
+                }
+
+                if (_krnDiskDriver.quickFormat()) {
+                    _StdOut.putText("Disk quick formatted successfully.");
+                } else {
+                    _StdOut.putText("Disk quick formatting failed.");
+                }
+
             } else {
-                _StdOut.putText("Disk formatting failed.");
+
+                if (_krnDiskDriver.format()) {
+                    _StdOut.putText("Disk formatted successfully.");
+                } else {
+                    _StdOut.putText("Disk formatting failed.");
+                }
             }
         }
 
