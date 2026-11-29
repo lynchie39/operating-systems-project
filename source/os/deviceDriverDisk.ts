@@ -322,6 +322,145 @@ module TSOS {
             return { status: "success", files: files };
         }
 
+        // Active hard links share the same first data block.
+        // An unlinked empty file uses "---", so it is not a hard-link group.
+        private getLinkedEntries(pointer: string): string[] {
+
+            var result: string[] = [];
+
+            if (pointer === "---") {
+                return result;
+            }
+
+            var addresses = this.getDirectoryBlocks();
+
+            for (var i = 0; i < addresses.length; i++) {
+                var block = this.readBlock(addresses[i]);
+
+                if (block === null || block.length !== 64) {
+                    return null;
+                }
+
+                if (block.charAt(0) === "1" &&
+                    block.substring(1, 4) === pointer) {
+                    result.push(addresses[i]);
+                }
+            }
+
+            return result;
+        }
+
+        // Create an additional filename for the same file data.
+        public linkFile(source: string, destination: string): string {
+
+            if (!this.isReady()) {
+                return "driver-unavailable";
+            }
+
+            if (!this.isFormatted()) {
+                return "unformatted";
+            }
+
+            var sourceAddress = this.findFile(source);
+
+            if (sourceAddress === null) {
+                return "not-found";
+            }
+
+            if (!/^[a-zA-Z0-9._-]{1,24}$/.test(destination)) {
+                return "invalid-name";
+            }
+
+            if (this.findFile(destination) !== null) {
+                return "duplicate";
+            }
+
+            var sourceBlock = this.readBlock(sourceAddress);
+
+            if (sourceBlock === null || sourceBlock.length !== 64) {
+                return "disk-error";
+            }
+
+            // Validate the existing file chain before creating a link.
+            if (this.readFile(source).status !== "success") {
+                return "disk-error";
+            }
+
+            var pointer = sourceBlock.substring(1, 4);
+            var size = parseInt(sourceBlock.substring(12, 16), 16);
+            var emptyAddress: string = null;
+
+            // Give empty hard-linked files a shared zero-byte sentinel block.
+            // This distinguishes their group from unrelated empty files.
+            if (size === 0 && pointer === "---") {
+                var dataAddresses = this.getDataBlocks();
+
+                for (var i = 0; i < dataAddresses.length; i++) {
+                    var freeBlock = this.readBlock(dataAddresses[i]);
+
+                    if (freeBlock === null || freeBlock.length !== 64) {
+                        return "disk-error";
+                    }
+
+                    if (freeBlock.charAt(0) === "0") {
+                        emptyAddress = dataAddresses[i];
+                        break;
+                    }
+                }
+
+                if (emptyAddress === null) {
+                    return "disk-full";
+                }
+            }
+
+            var created = this.createFile(destination);
+
+            if (created !== "created") {
+                return created;
+            }
+
+            var destinationAddress = this.findFile(destination);
+            var destinationBlock = this.readBlock(destinationAddress);
+
+            if (destinationBlock === null || destinationBlock.length !== 64) {
+                this.deleteFile(destination);
+                return "disk-error";
+            }
+
+            if (emptyAddress !== null) {
+                pointer = emptyAddress.replace(/:/g, "");
+
+                if (!this.writeBlock(emptyAddress,
+                    "1---" + _Disk.createEmptyBlock().substring(4))) {
+                    this.deleteFile(destination);
+                    return "disk-error";
+                }
+
+                if (!this.writeBlock(sourceAddress,
+                    "1" + pointer + sourceBlock.substring(4))) {
+                    this.writeBlock(emptyAddress, _Disk.createEmptyBlock());
+                    this.deleteFile(destination);
+                    return "disk-error";
+                }
+            }
+
+            var linked = "1" + pointer +
+                destinationBlock.substring(4, 12) +
+                sourceBlock.substring(12, 16) +
+                destinationBlock.substring(16);
+
+            if (!this.writeBlock(destinationAddress, linked)) {
+                if (emptyAddress !== null) {
+                    this.writeBlock(sourceAddress, sourceBlock);
+                    this.writeBlock(emptyAddress, _Disk.createEmptyBlock());
+                }
+                this.deleteFile(destination);
+                return "disk-error";
+            }
+
+            return "linked";
+        }
+
         // Read a file by following its linked data blocks.
         // Each data block stores up to 30 bytes as 60 hex characters.
         public readFile(filename: string): { status: string; content: string } {
@@ -356,7 +495,22 @@ module TSOS {
             var pointer = directoryBlock.substring(1, 4);
 
             if (remaining === 0) {
-                return pointer === "---"
+                if (pointer === "---") {
+                    return { status: "success", content: "" };
+                }
+
+                // Empty hard-linked files use a shared allocated sentinel.
+                if (!/^[1-3][0-7][0-7]$/.test(pointer)) {
+                    return { status: "disk-error", content: "" };
+                }
+
+                var emptyBlock = this.readBlock(
+                    pointer.charAt(0) + ":" +
+                    pointer.charAt(1) + ":" + pointer.charAt(2)
+                );
+
+                return emptyBlock !== null && emptyBlock.length === 64 &&
+                    emptyBlock.substring(0, 4) === "1---"
                     ? { status: "success", content: "" }
                     : { status: "disk-error", content: "" };
             }
@@ -445,6 +599,19 @@ module TSOS {
 
             var remaining = parseInt(sizeHex, 16);
             var pointer = directoryBlock.substring(1, 4);
+            var links = this.getLinkedEntries(pointer);
+
+            if (links === null) {
+                return "disk-error";
+            }
+
+            // Removing one hard link must not free shared data.
+            if (links.length > 1) {
+                return this.writeBlock(directoryAddress,
+                    "0" + directoryBlock.substring(1))
+                    ? "deleted" : "disk-error";
+            }
+
             var addresses: string[] = [];
             var blocks: string[] = [];
             var visited: { [address: string]: boolean } = {};
@@ -477,6 +644,23 @@ module TSOS {
                 blocks.push(block);
                 remaining -= Math.min(remaining, 30);
                 pointer = block.substring(1, 4);
+            }
+
+            // A zero-length hard-link sentinel still owns one data block.
+            if (remaining === 0 && addresses.length === 0 && pointer !== "---") {
+                if (!/^[1-3][0-7][0-7]$/.test(pointer)) {
+                    return "disk-error";
+                }
+                var sentinelAddress = pointer.charAt(0) + ":" +
+                    pointer.charAt(1) + ":" + pointer.charAt(2);
+                var sentinel = this.readBlock(sentinelAddress);
+                if (sentinel === null || sentinel.length !== 64 ||
+                    sentinel.substring(0, 4) !== "1---") {
+                    return "disk-error";
+                }
+                addresses.push(sentinelAddress);
+                blocks.push(sentinel);
+                pointer = "---";
             }
 
             if (pointer !== "---") {
@@ -523,6 +707,10 @@ module TSOS {
 
             if (directoryAddress === null) {
                 return "not-found";
+            }
+
+            if (typeof content !== "string" || content.length > 65535) {
+                return "invalid-data";
             }
 
             // This version of the file system stores ASCII bytes.
@@ -575,11 +763,55 @@ module TSOS {
                 oldPointer = oldBlock.substring(1, 4);
             }
 
+            if (oldAddresses.length === 0 && oldPointer !== "---") {
+                // Zero-length shared file's allocated sentinel.
+                if (!/^[1-3][0-7][0-7]$/.test(oldPointer)) {
+                    return "disk-error";
+                }
+                var sentinelAddress = oldPointer.charAt(0) + ":" +
+                    oldPointer.charAt(1) + ":" + oldPointer.charAt(2);
+                var sentinelBlock = this.readBlock(sentinelAddress);
+                if (sentinelBlock === null || sentinelBlock.length !== 64 ||
+                    sentinelBlock.substring(0, 4) !== "1---") {
+                    return "disk-error";
+                }
+                oldAddresses.push(sentinelAddress);
+                oldPointer = "---";
+            }
+
             if (oldPointer !== "---") {
                 return "disk-error";
             }
 
+            var linkedAddresses = this.getLinkedEntries(
+                directoryBlock.substring(1, 4)
+            );
+
+            if (linkedAddresses === null) {
+                return "disk-error";
+            }
+
+            // A regular empty file has no shared data pointer.
+            if (linkedAddresses.length === 0) {
+                linkedAddresses.push(directoryAddress);
+            }
+
+            var linkedBlocks: string[] = [];
+            for (var l = 0; l < linkedAddresses.length; l++) {
+                var linkedBlock = this.readBlock(linkedAddresses[l]);
+                if (linkedBlock === null || linkedBlock.length !== 64 ||
+                    linkedBlock.charAt(0) !== "1" ||
+                    linkedBlock.substring(12, 16) !== oldSizeHex) {
+                    return "disk-error";
+                }
+                linkedBlocks.push(linkedBlock);
+            }
+
+            // Retain a shared sentinel when linked files are written empty.
             var requiredBlocks = Math.ceil(content.length / 30);
+            if (requiredBlocks === 0 && linkedAddresses.length > 1) {
+                requiredBlocks = 1;
+            }
             var freeAddresses: string[] = [];
             var addresses = this.getDataBlocks();
 
@@ -638,18 +870,27 @@ module TSOS {
                 ? freeAddresses[0].replace(/:/g, "")
                 : "---";
             var sizeHex = ("0000" + content.length.toString(16).toUpperCase()).slice(-4);
-            var newDirectoryBlock = "1" + firstPointer +
-                directoryBlock.substring(4, 12) + sizeHex +
-                directoryBlock.substring(16);
+            // Update every filename sharing the same data. Each keeps
+            // its own filename and original creation date.
+            for (var a = 0; a < linkedAddresses.length; a++) {
+                var current = linkedBlocks[a];
+                var replacement = "1" + firstPointer +
+                    current.substring(4, 12) + sizeHex +
+                    current.substring(16);
 
-            if (!this.writeBlock(directoryAddress, newDirectoryBlock)) {
-                for (var y = 0; y < writtenAddresses.length; y++) {
-                    this.writeBlock(writtenAddresses[y], _Disk.createEmptyBlock());
+                if (!this.writeBlock(linkedAddresses[a], replacement)) {
+                    for (var b = 0; b < a; b++) {
+                        this.writeBlock(linkedAddresses[b], linkedBlocks[b]);
+                    }
+                    for (var y = 0; y < writtenAddresses.length; y++) {
+                        this.writeBlock(writtenAddresses[y], _Disk.createEmptyBlock());
+                    }
+                    return "disk-error";
                 }
-                return "disk-error";
             }
 
-            // The directory now points to the new data; release the old chain.
+            // All linked directory entries now point to the new data.
+            // Release the old chain only once.
             for (var z = 0; z < oldAddresses.length; z++) {
                 if (!this.writeBlock(oldAddresses[z], _Disk.createEmptyBlock())) {
                     return "disk-error";

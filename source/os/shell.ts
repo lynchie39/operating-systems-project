@@ -235,6 +235,14 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // link
+            sc = new ShellCommand(
+                this.shellLink,
+                "link",
+                "<file1> <file2> - Creates a hard link to shared file data."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // rename
             sc = new ShellCommand(
                 this.shellRename,
@@ -1431,6 +1439,51 @@ module TSOS {
                     break;
                 default:
                     _StdOut.putText("File copy failed due to a disk error.");
+                    break;
+            }
+        }
+
+        public shellLink(args: string[]): void {
+
+            if (args == null || args.length !== 2) {
+                _StdOut.putText("Usage: link <file1> <file2>");
+                return;
+            }
+
+            if (_krnDiskDriver == null) {
+                _StdOut.putText("Disk driver is unavailable.");
+                return;
+            }
+
+            var result = _krnDiskDriver.linkFile(args[0], args[1]);
+
+            switch (result) {
+                case "linked":
+                    _StdOut.putText("File linked: " + args[0] + " to " + args[1]);
+                    break;
+                case "not-found":
+                    _StdOut.putText("File not found: " + args[0]);
+                    break;
+                case "duplicate":
+                    _StdOut.putText("File already exists: " + args[1]);
+                    break;
+                case "invalid-name":
+                    _StdOut.putText("Invalid destination filename.");
+                    break;
+                case "directory-full":
+                    _StdOut.putText("Directory is full.");
+                    break;
+                case "disk-full":
+                    _StdOut.putText("Not enough free disk space.");
+                    break;
+                case "unformatted":
+                    _StdOut.putText("Disk is not formatted. Run format first.");
+                    break;
+                case "driver-unavailable":
+                    _StdOut.putText("Disk driver is unavailable.");
+                    break;
+                default:
+                    _StdOut.putText("Hard link failed due to a disk error.");
                     break;
             }
         }
