@@ -981,6 +981,33 @@ module TSOS {
                 return;
             }
 
+            // Swap a disk-resident process in before running it.
+            if (pcb.location === "Disk") {
+                var swapper = new Swapper();
+
+                if (_MemoryManager.getFreePartition() === -1) {
+                    var victim: PCB = null;
+                    for (var v = 0; v < _ResidentList.length; v++) {
+                        var other = _ResidentList[v];
+                        if (other !== pcb && other.location === "Memory" &&
+                            other.partition >= 0 && other.state !== "Terminated" &&
+                            other.state !== "Running") {
+                            victim = other;
+                            break;
+                        }
+                    }
+                    if (victim == null || !swapper.rollOut(victim)) {
+                        _StdOut.putText("Cannot free memory for PID " + pid);
+                        return;
+                    }
+                }
+
+                if (!swapper.rollIn(pcb)) {
+                    _StdOut.putText("Could not restore PID " + pid + " from disk.");
+                    return;
+                }
+            }
+
             _CurrentPCB =
                 pcb;
 
@@ -1074,35 +1101,15 @@ module TSOS {
             // priority first; FCFS and RR preserve arrival order.
             _CpuScheduler.orderReadyQueue();
 
-            // Start the first process.
-            _CurrentPCB =
-                _ReadyQueue.dequeue();
+            // Let the dispatcher prepare the first process.
+            // This also handles disk-resident processes.
+            _CurrentPCB = null;
+            _Dispatcher.contextSwitch();
 
-            _CurrentPCB.state =
-                "Running";
-
-            _CPU.PC =
-                _CurrentPCB.pc;
-
-            _CPU.Acc =
-                _CurrentPCB.acc;
-
-            _CPU.Xreg =
-                _CurrentPCB.xReg;
-
-            _CPU.Yreg =
-                _CurrentPCB.yReg;
-
-            _CPU.Zflag =
-                _CurrentPCB.zFlag;
-
-            _CPU.IR =
-                _CurrentPCB.ir;
-
-            _CPU.isExecuting =
-                true;
-
-            Control.updatePCBDisplay();
+            if (!_CPU.isExecuting) {
+                _StdOut.putText("Unable to start a process.");
+                return;
+            }
 
             _StdOut.putText(
                 "Running all processes."

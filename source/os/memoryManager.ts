@@ -88,6 +88,16 @@ module TSOS {
 
         public loadProgram(program: string[]): number {
 
+            if (program == null || program.length > 256) {
+                return -1;
+            }
+
+            for (var j = 0; j < program.length; j++) {
+                if (!/^[0-9A-Fa-f]{2}$/.test(program[j])) {
+                    return -1;
+                }
+            }
+
             var partition = this.getFreePartition();
 
             if (partition === -1) {
@@ -106,7 +116,7 @@ module TSOS {
             for (var i = 0; i < program.length; i++) {
                 _MemoryAccessor.write(
                     base + i,
-                    program[i]
+                    program[i].toUpperCase()
                 );
             }
 

@@ -198,6 +198,16 @@ module TSOS {
                 }
             }
 
+            if (headerRow && !headerRow.querySelector("[data-location-column]")) {
+                var locationHeader = document.createElement("th");
+                locationHeader.textContent = "Location";
+                locationHeader.setAttribute("data-location-column", "true");
+                var priorityHeader = headerRow.querySelector("[data-priority-column]");
+                if (priorityHeader) {
+                    priorityHeader.parentNode.insertBefore(locationHeader, priorityHeader.nextSibling);
+                }
+            }
+
             var output = "";
 
             for (var i = 0; i < _ResidentList.length; i++) {
@@ -208,6 +218,7 @@ module TSOS {
                     "<tr>" +
                     "<td>" + pcb.pid + "</td>" +
                     "<td>" + pcb.priority + "</td>" +
+                    "<td>" + pcb.location + "</td>" +
                     "<td>" + pcb.state + "</td>" +
                     "<td>" + pcb.pc + "</td>" +
                     "<td>" + pcb.ir + "</td>" +

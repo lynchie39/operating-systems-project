@@ -26,7 +26,9 @@ module TSOS {
 
             public turnaroundTime: number = 0,
             public waitTime: number = 0,
-            public priority: number = 10
+            public priority: number = 10,
+            public location: string = "Memory",
+            public swapFile: string = null
         ) {
         }
     }
