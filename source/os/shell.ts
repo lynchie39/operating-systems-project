@@ -162,6 +162,22 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // getschedule
+            sc = new ShellCommand(
+                this.shellGetSchedule,
+                "getschedule",
+                "- Displays the current CPU scheduling algorithm."
+            );
+            this.commandList[this.commandList.length] = sc;
+
+            // setschedule
+            sc = new ShellCommand(
+                this.shellSetSchedule,
+                "setschedule",
+                "<rr | fcfs | priority> - Sets the CPU scheduling algorithm."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // ps
             sc = new ShellCommand(
                 this.shellPs,
@@ -1134,6 +1150,54 @@ module TSOS {
             );
         }
 
+
+        public shellGetSchedule(args: string[]): void {
+
+            if (args != null && args.length > 0) {
+                _StdOut.putText("Usage: getSchedule");
+                return;
+            }
+
+            if (_CpuScheduler == null) {
+                _StdOut.putText("CPU scheduler is unavailable.");
+                return;
+            }
+
+            var algorithm = _CpuScheduler.getSchedulingAlgorithm();
+            var name = algorithm === "rr" ? "Round Robin" :
+                       algorithm === "fcfs" ? "First-Come First-Served" :
+                       algorithm === "priority" ? "Non-Preemptive Priority" :
+                       algorithm;
+
+            _StdOut.putText("Current scheduling algorithm: " + name + " (" + algorithm + ")");
+        }
+
+        public shellSetSchedule(args: string[]): void {
+
+            if (args == null || args.length !== 1) {
+                _StdOut.putText("Usage: setSchedule <rr | fcfs | priority>");
+                return;
+            }
+
+            if (_CpuScheduler == null) {
+                _StdOut.putText("CPU scheduler is unavailable.");
+                return;
+            }
+
+            if (_CPU != null && _CPU.isExecuting) {
+                _StdOut.putText("Cannot change scheduling while a process is running.");
+                return;
+            }
+
+            var algorithm = args[0].toLowerCase();
+
+            if (!_CpuScheduler.setSchedulingAlgorithm(algorithm)) {
+                _StdOut.putText("Invalid scheduler. Use rr, fcfs, or priority.");
+                return;
+            }
+
+            _StdOut.putText("Scheduling algorithm set to " + algorithm.toUpperCase() + ".");
+        }
 
         public shellPs(args: string[]) {
 
