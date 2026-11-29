@@ -2,7 +2,8 @@
      CpuScheduler.ts
 
      CPU scheduling for ClynchOS.
-     Supports Round Robin and First-Come First-Served.
+     Supports Round Robin, First-Come First-Served,
+     and non-preemptive Priority scheduling.
      ------------ */
 
 module TSOS {
@@ -27,7 +28,7 @@ module TSOS {
         }
 
         // Only Round Robin preempts processes when the quantum expires.
-        // FCFS lets the currently running process finish or terminate.
+        // FCFS and Priority let the currently running process finish.
         public shouldContextSwitch(): boolean {
 
             if (this.schedulingAlgorithm !== "rr") {
@@ -41,10 +42,50 @@ module TSOS {
             return this.cycleCount >= this.quantum;
         }
 
+        // Order waiting processes by priority before dispatching.
+        // Lower numeric priority values run first. Equal priorities
+        // retain their original Ready Queue order.
+        public orderReadyQueue(): void {
+
+            if (this.schedulingAlgorithm !== "priority" || _ReadyQueue == null) {
+                return;
+            }
+
+            var processes: PCB[] = [];
+
+            while (_ReadyQueue.getSize() > 0) {
+                processes.push(_ReadyQueue.dequeue());
+            }
+
+            processes.sort(function (a: PCB, b: PCB): number {
+                var priorityA = (<any>a).priority;
+                var priorityB = (<any>b).priority;
+
+                if (typeof priorityA !== "number") {
+                    priorityA = 10;
+                }
+                if (typeof priorityB !== "number") {
+                    priorityB = 10;
+                }
+
+                return priorityA - priorityB;
+            });
+
+            for (var i = 0; i < processes.length; i++) {
+                _ReadyQueue.enqueue(processes[i]);
+            }
+
+            if (_Kernel != null) {
+                _Kernel.krnTrace("Ready Queue ordered by process priority");
+            }
+        }
+
         // Select a scheduling algorithm. Shell commands will be added in #68.
         public setSchedulingAlgorithm(algorithm: string): boolean {
 
-            if (algorithm !== "rr" && algorithm !== "fcfs") {
+            if (algorithm !== "rr" &&
+                algorithm !== "fcfs" &&
+                algorithm !== "priority") {
                 return false;
             }
 

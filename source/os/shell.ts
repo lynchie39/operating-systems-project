@@ -762,6 +762,25 @@ module TSOS {
 
         public shellLoad(args: string[]) {
 
+            // An optional numeric priority controls non-preemptive
+            // priority scheduling. Lower numbers run first.
+            var priority = 10;
+
+            if (args.length > 1 ||
+                (args.length === 1 && !/^\d+$/.test(args[0]))) {
+                _StdOut.putText("Usage: load [priority]");
+                return;
+            }
+
+            if (args.length === 1) {
+                priority = parseInt(args[0], 10);
+
+                if (!isFinite(priority) || priority < 0) {
+                    _StdOut.putText("Priority must be a non-negative integer.");
+                    return;
+                }
+            }
+
             var input =
                 (<HTMLInputElement>
                     document.getElementById(
@@ -855,6 +874,9 @@ module TSOS {
                     base,
                     limit
                 );
+
+            // Store the priority on the process control block.
+            (<any>pcb).priority = priority;
 
             _ResidentList.push(
                 pcb
@@ -1031,6 +1053,10 @@ module TSOS {
 
                 return;
             }
+
+            // Priority scheduling chooses the lowest numeric
+            // priority first; FCFS and RR preserve arrival order.
+            _CpuScheduler.orderReadyQueue();
 
             // Start the first process.
             _CurrentPCB =

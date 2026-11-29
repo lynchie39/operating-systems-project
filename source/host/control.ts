@@ -175,6 +175,29 @@ module TSOS {
                 return;
             }
 
+            // Add the Priority header once, immediately after PID.
+            // This keeps the existing index.html table compatible.
+            var table = processQueueBody.parentElement;
+            var headerRow = table ? table.querySelector("thead tr") : null;
+
+            if (!headerRow && table) {
+                headerRow = table.querySelector("tr");
+            }
+
+            if (headerRow && !headerRow.querySelector("[data-priority-column]")) {
+                var priorityHeader = document.createElement("th");
+                priorityHeader.textContent = "Priority";
+                priorityHeader.setAttribute("data-priority-column", "true");
+
+                var firstHeader = headerRow.querySelector("th");
+                if (firstHeader) {
+                    firstHeader.parentNode.insertBefore(
+                        priorityHeader,
+                        firstHeader.nextSibling
+                    );
+                }
+            }
+
             var output = "";
 
             for (var i = 0; i < _ResidentList.length; i++) {
@@ -184,6 +207,7 @@ module TSOS {
                 output +=
                     "<tr>" +
                     "<td>" + pcb.pid + "</td>" +
+                    "<td>" + pcb.priority + "</td>" +
                     "<td>" + pcb.state + "</td>" +
                     "<td>" + pcb.pc + "</td>" +
                     "<td>" + pcb.ir + "</td>" +
