@@ -259,6 +259,30 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // recover
+            sc = new ShellCommand(
+                this.shellRecover,
+                "recover",
+                "<filename> - Recovers a deleted file if its data is intact."
+            );
+            this.commandList[this.commandList.length] = sc;
+
+            // chkdsk
+            sc = new ShellCommand(
+                this.shellChkdsk,
+                "chkdsk",
+                "- Reclaims data blocks not referenced by any active file."
+            );
+            this.commandList[this.commandList.length] = sc;
+
+            // defrag
+            sc = new ShellCommand(
+                this.shellDefrag,
+                "defrag",
+                "- Packs active file data into consecutive disk blocks."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // kill
             sc = new ShellCommand(
                 this.shellKill,
@@ -1580,6 +1604,90 @@ module TSOS {
             );
 
             _StdOut.putText("Alias created: " + alias + " -> " + original);
+        }
+
+        public shellRecover(args: string[]): void {
+
+            if (args == null || args.length !== 1) {
+                _StdOut.putText("Usage: recover <filename>");
+                return;
+            }
+
+            if (_krnDiskDriver == null) {
+                _StdOut.putText("Disk driver is unavailable.");
+                return;
+            }
+
+            var result = _krnDiskDriver.recoverFile(args[0]);
+
+            switch (result) {
+                case "recovered":
+                    _StdOut.putText("File recovered: " + args[0]);
+                    break;
+                case "not-recoverable":
+                    _StdOut.putText("File cannot be recovered: " + args[0]);
+                    break;
+                case "duplicate":
+                    _StdOut.putText("File already exists: " + args[0]);
+                    break;
+                case "invalid-name":
+                    _StdOut.putText("Invalid filename.");
+                    break;
+                case "unformatted":
+                    _StdOut.putText("Disk is not formatted. Run format first.");
+                    break;
+                default:
+                    _StdOut.putText("File recovery failed due to a disk error.");
+                    break;
+            }
+        }
+
+        public shellChkdsk(args: string[]): void {
+
+            if (args != null && args.length > 0) {
+                _StdOut.putText("Usage: chkdsk");
+                return;
+            }
+
+            if (_CPU.isExecuting) {
+                _StdOut.putText("Cannot check disk while a process is running.");
+                return;
+            }
+
+            var result = _krnDiskDriver != null
+                ? _krnDiskDriver.checkDisk()
+                : { status: "driver-unavailable", reclaimed: 0 };
+
+            if (result.status === "success") {
+                _StdOut.putText("Disk check complete. Orphaned blocks reclaimed: " +
+                    result.reclaimed);
+            } else {
+                _StdOut.putText("Disk check failed: " + result.status);
+            }
+        }
+
+        public shellDefrag(args: string[]): void {
+
+            if (args != null && args.length > 0) {
+                _StdOut.putText("Usage: defrag");
+                return;
+            }
+
+            if (_CPU.isExecuting) {
+                _StdOut.putText("Cannot defragment while a process is running.");
+                return;
+            }
+
+            var result = _krnDiskDriver != null
+                ? _krnDiskDriver.defragment()
+                : { status: "driver-unavailable", moved: 0 };
+
+            if (result.status === "success") {
+                _StdOut.putText("Defragmentation complete. File chains relocated: " +
+                    result.moved);
+            } else {
+                _StdOut.putText("Defragmentation failed: " + result.status);
+            }
         }
 
         public shellKill(args: string[]) {

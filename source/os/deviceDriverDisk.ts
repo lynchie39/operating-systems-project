@@ -988,5 +988,326 @@ module TSOS {
                 ? "renamed" : "disk-error";
         }
 
+
+        // Identify all active file data blocks. Validate each chain before
+        // allowing maintenance operations to modify disk metadata.
+        private inspectActiveFiles(): {
+            status: string;
+            referenced: { [address: string]: boolean };
+            groups: { pointer: string; size: number; entries: string[]; content: string }[];
+        } {
+
+            var referenced: { [address: string]: boolean } = {};
+            var groups: { pointer: string; size: number; entries: string[]; content: string }[] = [];
+            var byPointer: { [pointer: string]: number } = {};
+            var directories = this.getDirectoryBlocks();
+
+            for (var i = 0; i < directories.length; i++) {
+                var entry = this.readBlock(directories[i]);
+
+                if (entry === null || entry.length !== 64) {
+                    return { status: "disk-error", referenced: {}, groups: [] };
+                }
+
+                if (entry.charAt(0) === "0") {
+                    continue;
+                }
+
+                var name = this.decodeFileName(entry);
+                var sizeHex = entry.substring(12, 16);
+
+                if (entry.charAt(0) !== "1" || name === null || name.length === 0 ||
+                    !/^[0-9A-Fa-f]{4}$/.test(sizeHex)) {
+                    return { status: "disk-error", referenced: {}, groups: [] };
+                }
+
+                var pointer = entry.substring(1, 4);
+                var size = parseInt(sizeHex, 16);
+                var file = this.readFile(name);
+
+                if (file.status !== "success") {
+                    return { status: "disk-error", referenced: {}, groups: [] };
+                }
+
+                if (size === 0 && pointer === "---") {
+                    groups.push({ pointer: "---", size: 0,
+                        entries: [directories[i]], content: "" });
+                    continue;
+                }
+
+                if (byPointer[pointer] !== undefined) {
+                    var group = groups[byPointer[pointer]];
+                    if (group.size !== size || group.content !== file.content) {
+                        return { status: "disk-error", referenced: {}, groups: [] };
+                    }
+                    group.entries.push(directories[i]);
+                    continue;
+                }
+
+                if (!/^[1-3][0-7][0-7]$/.test(pointer)) {
+                    return { status: "disk-error", referenced: {}, groups: [] };
+                }
+
+                var blockPointer = pointer;
+                var count = Math.max(1, Math.ceil(size / 30));
+                var visited: { [address: string]: boolean } = {};
+
+                for (var j = 0; j < count; j++) {
+                    if (!/^[1-3][0-7][0-7]$/.test(blockPointer)) {
+                        return { status: "disk-error", referenced: {}, groups: [] };
+                    }
+
+                    var address = blockPointer.charAt(0) + ":" +
+                        blockPointer.charAt(1) + ":" + blockPointer.charAt(2);
+
+                    if (visited[address] || referenced[address]) {
+                        return { status: "disk-error", referenced: {}, groups: [] };
+                    }
+
+                    var block = this.readBlock(address);
+                    if (block === null || block.length !== 64 || block.charAt(0) !== "1") {
+                        return { status: "disk-error", referenced: {}, groups: [] };
+                    }
+
+                    visited[address] = true;
+                    referenced[address] = true;
+                    blockPointer = block.substring(1, 4);
+                }
+
+                if (blockPointer !== "---") {
+                    return { status: "disk-error", referenced: {}, groups: [] };
+                }
+
+                byPointer[pointer] = groups.length;
+                groups.push({ pointer: pointer, size: size,
+                    entries: [directories[i]], content: file.content });
+            }
+
+            return { status: "success", referenced: referenced, groups: groups };
+        }
+
+        // Roll back a multi-block maintenance operation if storage fails.
+        private restoreDisk(addresses: string[], original: string[]): void {
+            for (var i = 0; i < addresses.length; i++) {
+                this.writeBlock(addresses[i], original[i]);
+            }
+        }
+
+        // Recover a deleted directory entry if its original data chain
+        // remains intact, or if another active hard link still owns it.
+        public recoverFile(filename: string): string {
+
+            if (!this.isReady()) return "driver-unavailable";
+            if (!this.isFormatted()) return "unformatted";
+            if (!/^[a-zA-Z0-9._-]{1,24}$/.test(filename)) return "invalid-name";
+            if (this.findFile(filename) !== null) return "duplicate";
+
+            var scan = this.inspectActiveFiles();
+            if (scan.status !== "success") return "disk-error";
+
+            var directories = this.getDirectoryBlocks();
+            var deletedAddress: string = null;
+            var entry: string = null;
+
+            for (var i = 0; i < directories.length; i++) {
+                var block = this.readBlock(directories[i]);
+                if (block !== null && block.length === 64 && block.charAt(0) === "0" &&
+                    this.decodeDeletedName(block) === filename) {
+                    deletedAddress = directories[i];
+                    entry = block;
+                    break;
+                }
+            }
+
+            if (deletedAddress === null) return "not-recoverable";
+
+            var sizeHex = entry.substring(12, 16);
+            if (!/^[0-9A-Fa-f]{4}$/.test(sizeHex)) return "not-recoverable";
+
+            var size = parseInt(sizeHex, 16);
+            var pointer = entry.substring(1, 4);
+            var addresses: string[] = [];
+            var original: string[] = [];
+            var activeGroup = false;
+
+            for (var g = 0; g < scan.groups.length; g++) {
+                if (pointer !== "---" && scan.groups[g].pointer === pointer &&
+                    scan.groups[g].size === size) {
+                    activeGroup = true;
+                    break;
+                }
+            }
+
+            if (!activeGroup && (size > 0 || pointer !== "---")) {
+                var current = pointer;
+                var count = Math.max(1, Math.ceil(size / 30));
+                var visited: { [address: string]: boolean } = {};
+
+                for (var j = 0; j < count; j++) {
+                    if (!/^[1-3][0-7][0-7]$/.test(current)) return "not-recoverable";
+                    var address = current.charAt(0) + ":" +
+                        current.charAt(1) + ":" + current.charAt(2);
+                    if (visited[address] || scan.referenced[address]) return "not-recoverable";
+                    var data = this.readBlock(address);
+                    if (data === null || data.length !== 64 || data.charAt(0) !== "0") {
+                        return "not-recoverable";
+                    }
+                    visited[address] = true;
+                    addresses.push(address);
+                    original.push(data);
+                    current = data.substring(1, 4);
+                }
+
+                if (current !== "---") return "not-recoverable";
+            }
+
+            // Check the old bytes before restoring their allocation flags.
+            for (var k = 0; k < addresses.length; k++) {
+                if (!this.writeBlock(addresses[k], "1" + original[k].substring(1))) {
+                    for (var r = 0; r < k; r++) this.writeBlock(addresses[r], original[r]);
+                    return "disk-error";
+                }
+            }
+
+            if (!this.writeBlock(deletedAddress, "1" + entry.substring(1))) {
+                for (var m = 0; m < addresses.length; m++) {
+                    this.writeBlock(addresses[m], original[m]);
+                }
+                return "disk-error";
+            }
+
+            // Ensure restored file is readable; undo if not.
+            if (this.readFile(filename).status !== "success") {
+                this.writeBlock(deletedAddress, entry);
+                for (var n = 0; n < addresses.length; n++) {
+                    this.writeBlock(addresses[n], original[n]);
+                }
+                return "not-recoverable";
+            }
+
+            return "recovered";
+        }
+
+        private decodeDeletedName(block: string): string {
+            if (block === null || block.length !== 64 || block.charAt(0) !== "0") {
+                return null;
+            }
+            return this.decodeFileName("1" + block.substring(1));
+        }
+
+        // Reclaim allocated blocks that are not reachable from any
+        // active directory entry. Preserve payloads for forensic recovery.
+        public checkDisk(): { status: string; reclaimed: number } {
+
+            if (!this.isReady()) return { status: "driver-unavailable", reclaimed: 0 };
+            if (!this.isFormatted()) return { status: "unformatted", reclaimed: 0 };
+
+            var scan = this.inspectActiveFiles();
+            if (scan.status !== "success") return { status: "disk-error", reclaimed: 0 };
+
+            var addresses = this.getDataBlocks();
+            var original: string[] = [];
+            var changed: number[] = [];
+
+            for (var i = 0; i < addresses.length; i++) {
+                var block = this.readBlock(addresses[i]);
+                if (block === null || block.length !== 64 ||
+                    (block.charAt(0) !== "0" && block.charAt(0) !== "1")) {
+                    return { status: "disk-error", reclaimed: 0 };
+                }
+                original.push(block);
+            }
+
+            for (var j = 0; j < addresses.length; j++) {
+                if (original[j].charAt(0) === "1" && !scan.referenced[addresses[j]]) {
+                    if (!this.writeBlock(addresses[j], "0" + original[j].substring(1))) {
+                        this.restoreDisk(addresses, original);
+                        return { status: "disk-error", reclaimed: 0 };
+                    }
+                    changed.push(j);
+                }
+            }
+
+            return { status: "success", reclaimed: changed.length };
+        }
+
+        // Pack active file chains into consecutive data blocks. Keep each
+        // hard-link group pointing to one shared chain after relocation.
+        // Defragmentation can overwrite deleted-file remnants.
+        public defragment(): { status: string; moved: number } {
+
+            if (!this.isReady()) return { status: "driver-unavailable", moved: 0 };
+            if (!this.isFormatted()) return { status: "unformatted", moved: 0 };
+
+            var scan = this.inspectActiveFiles();
+            if (scan.status !== "success") return { status: "disk-error", moved: 0 };
+
+            var addresses = this.getAllBlocks();
+            var original: string[] = [];
+            for (var i = 0; i < addresses.length; i++) {
+                var value = this.readBlock(addresses[i]);
+                if (value === null || value.length !== 64) {
+                    return { status: "disk-error", moved: 0 };
+                }
+                original.push(value);
+            }
+
+            var dataAddresses = this.getDataBlocks();
+            var newBlocks: { [address: string]: string } = {};
+            var changedEntries: { address: string; block: string }[] = [];
+            var position = 0;
+            var moved = 0;
+
+            for (var g = 0; g < scan.groups.length; g++) {
+                var group = scan.groups[g];
+                if (group.pointer === "---") continue;
+
+                var required = Math.max(1, Math.ceil(group.size / 30));
+                if (position + required > dataAddresses.length) {
+                    return { status: "disk-error", moved: 0 };
+                }
+
+                var newPointer = dataAddresses[position].replace(/:/g, "");
+                if (newPointer !== group.pointer) moved++;
+
+                for (var j = 0; j < required; j++) {
+                    var chunk = group.content.substring(j * 30, (j + 1) * 30);
+                    var hex = "";
+                    for (var c = 0; c < chunk.length; c++) {
+                        var code = chunk.charCodeAt(c).toString(16).toUpperCase();
+                        hex += (code.length < 2 ? "0" : "") + code;
+                    }
+                    while (hex.length < 60) hex += "0";
+                    var next = j + 1 < required
+                        ? dataAddresses[position + j + 1].replace(/:/g, "") : "---";
+                    newBlocks[dataAddresses[position + j]] = "1" + next + hex;
+                }
+
+                for (var e = 0; e < group.entries.length; e++) {
+                    var oldEntry = this.readBlock(group.entries[e]);
+                    changedEntries.push({ address: group.entries[e],
+                        block: "1" + newPointer + oldEntry.substring(4) });
+                }
+                position += required;
+            }
+
+            for (var d = 0; d < dataAddresses.length; d++) {
+                var newBlock = newBlocks[dataAddresses[d]] || _Disk.createEmptyBlock();
+                if (!this.writeBlock(dataAddresses[d], newBlock)) {
+                    this.restoreDisk(addresses, original);
+                    return { status: "disk-error", moved: 0 };
+                }
+            }
+
+            for (var x = 0; x < changedEntries.length; x++) {
+                if (!this.writeBlock(changedEntries[x].address, changedEntries[x].block)) {
+                    this.restoreDisk(addresses, original);
+                    return { status: "disk-error", moved: 0 };
+                }
+            }
+
+            return { status: "success", moved: moved };
+        }
+
     }
 }
