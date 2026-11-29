@@ -16,6 +16,60 @@ module TSOS {
             return ".swap" + pcb.pid;
         }
 
+        // Store a newly loaded program on disk when all RAM partitions
+        // are occupied. No memory partition is required for this operation.
+        public storeProgram(pcb: PCB, program: string[]): boolean {
+
+            if (pcb == null || pcb.state === "Terminated" ||
+                program == null || program.length > 256 ||
+                _krnDiskDriver == null || !_krnDiskDriver.isReady() ||
+                !_krnDiskDriver.isFormatted()) {
+                return false;
+            }
+
+            var contents = "";
+            for (var i = 0; i < 256; i++) {
+                var byte = i < program.length ? program[i] : "00";
+                if (!/^[0-9A-Fa-f]{2}$/.test(byte)) {
+                    return false;
+                }
+                contents += byte.toUpperCase();
+            }
+
+            var filename = this.swapFilename(pcb);
+            if (_krnDiskDriver.findFile(filename) != null ||
+                _krnDiskDriver.createFile(filename) !== "created") {
+                return false;
+            }
+
+            if (_krnDiskDriver.writeFile(filename, contents) !== "written") {
+                _krnDiskDriver.deleteFile(filename);
+                return false;
+            }
+
+            pcb.location = "Disk";
+            pcb.partition = -1;
+            pcb.base = 0;
+            pcb.limit = 255;
+            pcb.swapFile = filename;
+
+            if (_Kernel != null) {
+                _Kernel.krnTrace("Stored PID " + pcb.pid + " on disk as " + filename);
+            }
+
+            Control.updatePCBDisplay();
+            return true;
+        }
+
+        // Remove a process's backing swap file when it is killed or cleared.
+        public removeSwapFile(pcb: PCB): void {
+            if (pcb != null && pcb.swapFile && _krnDiskDriver != null &&
+                _krnDiskDriver.isReady() && _krnDiskDriver.isFormatted()) {
+                _krnDiskDriver.deleteFile(pcb.swapFile);
+                pcb.swapFile = null;
+            }
+        }
+
         // Save a non-running process's complete 256-byte memory image
         // before releasing its physical partition.
         public rollOut(pcb: PCB): boolean {

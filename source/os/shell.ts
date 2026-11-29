@@ -847,69 +847,44 @@ module TSOS {
                     program[i].toUpperCase();
             }
 
-            var partition =
-                _MemoryManager.loadProgram(
-                    program
-                );
+            // First try to put the process into one of the three RAM partitions.
+            var partition = _MemoryManager.loadProgram(program);
+            var pid = _NextPID;
+            var base = partition >= 0 ? _MemoryManager.getBase(partition) : 0;
+            var limit = partition >= 0 ? _MemoryManager.getLimit(partition) : 255;
+
+            var pcb = new PCB(
+                pid, "Resident", 0, "00", 0, 0, 0, 0,
+                partition, base, limit
+            );
+            pcb.priority = priority;
 
             if (partition === -1) {
+                // With RAM full, load straight to a hidden swap file.
+                // The disk must be formatted first; failure is recoverable.
+                if (_krnDiskDriver == null || !_krnDiskDriver.isReady() ||
+                    !_krnDiskDriver.isFormatted()) {
+                    _StdOut.putText("Memory is full. Format the disk to load more processes.");
+                    return;
+                }
 
-                _StdOut.putText(
-                    "Memory is full. No free partitions available."
-                );
-
-                return;
+                if (!(new Swapper()).storeProgram(pcb, program)) {
+                    _StdOut.putText("Memory is full and the disk could not store this program.");
+                    return;
+                }
             }
 
-            var base =
-                _MemoryManager.getBase(
-                    partition
-                );
-
-            var limit =
-                _MemoryManager.getLimit(
-                    partition
-                );
-
-            var pid =
-                _NextPID;
-
+            // Only allocate a PID after the program has been stored.
             _NextPID++;
-
-            var pcb =
-                new PCB(
-                    pid,
-                    "Resident",
-                    0,
-                    "00",
-                    0,
-                    0,
-                    0,
-                    0,
-                    partition,
-                    base,
-                    limit
-                );
-
-            // Store the priority on the process control block.
-            (<any>pcb).priority = priority;
-
-            _ResidentList.push(
-                pcb
-            );
-
-            _CurrentPCB =
-                pcb;
+            _ResidentList.push(pcb);
+            _CurrentPCB = pcb;
 
             Control.updateMemoryDisplay();
-
             Control.updatePCBDisplay();
 
             _StdOut.putText(
-                "Program loaded. PID: " +
-                pid +
-                " Partition: " +
-                partition
+                "Program loaded. PID: " + pid +
+                (partition === -1 ? " Location: Disk" : " Partition: " + partition)
             );
         }
 
@@ -1256,6 +1231,12 @@ module TSOS {
                 return;
             }
 
+            // Clear swap files as well as physical RAM.
+            var swapper = new Swapper();
+            for (var i = 0; i < _ResidentList.length; i++) {
+                swapper.removeSwapFile(_ResidentList[i]);
+            }
+
             _MemoryManager.clearMemory();
 
             _ResidentList = [];
@@ -1277,6 +1258,15 @@ module TSOS {
             if (_CPU.isExecuting) {
                 _StdOut.putText("Cannot format disk while a process is running.");
                 return;
+            }
+
+            // Formatting would destroy live process swap images.
+            for (var f = 0; f < _ResidentList.length; f++) {
+                if (_ResidentList[f].location === "Disk" &&
+                    _ResidentList[f].state !== "Terminated") {
+                    _StdOut.putText("Cannot format while a process is stored on disk. Use clearmem or kill it first.");
+                    return;
+                }
             }
 
             if (args == null) {
@@ -1868,9 +1858,12 @@ module TSOS {
             pcb.state =
                 "Terminated";
 
-            _MemoryManager.clearPartition(
-                pcb.partition
-            );
+            (new Swapper()).removeSwapFile(pcb);
+            if (pcb.location === "Memory" && pcb.partition >= 0) {
+                _MemoryManager.clearPartition(pcb.partition);
+            }
+            pcb.location = "None";
+            pcb.partition = -1;
 
             Control.updateMemoryDisplay();
 
@@ -1928,9 +1921,12 @@ module TSOS {
                     pcb.state =
                         "Terminated";
 
-                    _MemoryManager.clearPartition(
-                        pcb.partition
-                    );
+                    (new Swapper()).removeSwapFile(pcb);
+                    if (pcb.location === "Memory" && pcb.partition >= 0) {
+                        _MemoryManager.clearPartition(pcb.partition);
+                    }
+                    pcb.location = "None";
+                    pcb.partition = -1;
 
                     killedAny =
                         true;
