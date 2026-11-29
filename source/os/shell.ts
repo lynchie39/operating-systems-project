@@ -251,6 +251,14 @@ module TSOS {
             );
             this.commandList[this.commandList.length] = sc;
 
+            // alias
+            sc = new ShellCommand(
+                this.shellAlias,
+                "alias",
+                "<command1> <command2> - Creates an alternate name for a shell command."
+            );
+            this.commandList[this.commandList.length] = sc;
+
             // kill
             sc = new ShellCommand(
                 this.shellKill,
@@ -289,12 +297,6 @@ module TSOS {
             var args =
                 userCommand.args;
 
-            // Preserve the original capitalization, spaces, and quoted
-            // file contents. parseInput lowercases ordinary arguments.
-            if (cmd === "write") {
-                args = [buffer];
-            }
-
             var index: number = 0;
             var found: boolean = false;
             var fn = undefined;
@@ -320,6 +322,13 @@ module TSOS {
             }
 
             if (found) {
+
+                // Preserve quoted text for write and any alias of write.
+                // Replace the typed alias with the original command name
+                // so shellWrite can validate the complete command line.
+                if (fn === this.shellWrite) {
+                    args = [buffer.replace(/^\s*\S+/, "write")];
+                }
 
                 this.execute(
                     fn,
@@ -1525,6 +1534,52 @@ module TSOS {
                     _StdOut.putText("File rename failed due to a disk error.");
                     break;
             }
+        }
+
+        public shellAlias(args: string[]): void {
+
+            if (args == null || args.length !== 2) {
+                _StdOut.putText("Usage: alias <command1> <command2>");
+                return;
+            }
+
+            var original = args[0].toLowerCase();
+            var alias = args[1].toLowerCase();
+
+            if (!/^[a-z][a-z0-9_-]*$/.test(alias)) {
+                _StdOut.putText("Invalid alias name.");
+                return;
+            }
+
+            var source: ShellCommand = null;
+
+            for (var i = 0; i < _OsShell.commandList.length; i++) {
+                var command = _OsShell.commandList[i];
+
+                if (command.command === alias) {
+                    _StdOut.putText("Command already exists: " + alias);
+                    return;
+                }
+
+                if (command.command === original) {
+                    source = command;
+                }
+            }
+
+            if (source == null) {
+                _StdOut.putText("Command not found: " + original);
+                return;
+            }
+
+            _OsShell.commandList.push(
+                new ShellCommand(
+                    source.func,
+                    alias,
+                    "- Alias for " + original + "."
+                )
+            );
+
+            _StdOut.putText("Alias created: " + alias + " -> " + original);
         }
 
         public shellKill(args: string[]) {
