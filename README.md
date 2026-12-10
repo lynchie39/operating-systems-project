@@ -1,49 +1,95 @@
-2025 Browser-based Operating System in TypeScript
-=================================================
+# ClynchOS
 
-This is Alan's Operating Systems class initial project.
-See https://www.labouseur.com/courses/os/ for details.
-It was originally developed by Alan and then enhanced by Bob Nisco and Rebecca Murphy over the years.
-Fork this (or clone, but fork is probably better in case Alan changes anything about the initial project) into your own private repository. Or download it as a ZIP file. Then add Alan (userid *Labouseur*) as a collaborator.
+A browser-based operating system simulator developed in TypeScript for the Operating Systems course (CMPT 424) at Marist University.
 
-Setup TypeScript
-================
+## Overview
 
-1. Install the [npm](https://www.npmjs.org/) package manager if you don't already have it.
-1. Run `npm install -g typescript` to get the TypeScript Compiler. (You may need to do this as root.)
+ClynchOS simulates the fundamental components of a modern operating system, including CPU execution, process management, memory management, scheduling, interrupt handling, and disk-based file systems.
 
+The project provides an interactive command-line interface and real-time visualization of operating system behavior directly within a web browser.
 
-Workflow
-=============
+## Features
 
-Some IDEs (e.g., Visual Studio Code, IntelliJ, others) natively support TypeScript-to-JavaScript compilation 
-and have tools for debugging, syntax highlighting, and more.
-If your development environment lacks these then you'll need to automate the compilation process with something like Gulp.
+### Command-Line Interface
+- Custom shell commands
+- Keyboard interrupt handling
+- Command history and console scrolling
+- Command aliases and quoted argument support
+- System status messages and taskbar
 
-- Setup Gulp
-1. `npm install -g gulp` to get the Gulp Task Runner.
-1. `npm install -g gulp-tsc` to get the Gulp TypeScript plugin.
+### Process Management
+- Process Control Blocks (PCBs)
+- Process creation, execution, and termination
+- Ready queue management
+- Context switching
+- Process turnaround and wait time tracking
 
-Run `gulp` at the command line in the root directory of this project.
-Edit your TypeScript files in the source/scripts directory.
+### CPU Scheduling
+- Round Robin (RR)
+- First-Come, First-Served (FCFS)
+- Non-preemptive Priority Scheduling
+- Configurable scheduling algorithms and time quantum
 
-Gulp will automatically:
+### Memory Management
+- Simulated physical memory
+- Memory access and management
+- Process location tracking
+- Disk swapping
+- Support for four or more concurrent processes through swapping
 
-* Watch for changes in your source/scripts/ directory for changes to .ts files and run the TypeScript Compiler on them.
-* Watch for changes to your source/styles/ directory for changes to .css files and copy them to the distrib/ folder if you have them there.
+### File System
+- Simulated disk hardware and device driver
+- File creation, reading, writing, and deletion
+- File copying and renaming
+- Hard links
+- Full and quick disk formatting
+- File recovery and disk defragmentation
+- Real-time disk visualization
 
+## Technologies Used
 
-I find Gulp annoying, so consider use a compile script from the command line.
+- TypeScript
+- JavaScript
+- HTML5
+- CSS
+- Node.js
+- Git and GitHub
+- Visual Studio Code
 
-A Few Notes
-===========
+## Getting Started
 
-**What's TypeScript?**
-TypeScript is a language that allows you to write in a statically-typed language that outputs standard JavaScript.
-It's all kinds of awesome.
+1. Clone the repository.
+2. Open the project directory in a terminal.
+3. Install dependencies using `npm install`.
+4. Compile the TypeScript source using `npx tsc`.
+5. Open `index.html` in a web browser.
+6. Start the operating system and enter `help` to view available commands.
 
-**Why should I use it?**
-This will be especially helpful for an OS or a Compiler that may need to run in the browser as you will have all of the great benefits of strong type checking and scope rules built right into your language.
+## Key Learning Outcomes
 
-**Where can I get more info on TypeScript**
-[Right this way!](http://www.typescriptlang.org/)
+Through this project, I gained hands-on experience with:
+
+- Operating system architecture
+- Low-level system design
+- Event-driven programming
+- CPU scheduling algorithms
+- Memory allocation and process swapping
+- File system architecture
+- Technical debugging and testing
+- Version control and incremental software development
+
+## Acknowledgments
+
+This project was developed using the browser-based operating system starter framework originally created by Alan Labouseur, with contributions from Bob Nisco and Rebecca Murphy.
+
+My work focused on extending the provided framework by implementing operating system functionality throughout the semester.
+
+[Operating Systems Course](https://www.labouseur.com/courses/os/)
+
+## Author
+
+**Christopher Lynch**
+
+Computer Science | Software Development | Cybersecurity
+
+Marist University — Class of 2027
