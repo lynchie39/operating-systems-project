@@ -203,8 +203,21 @@ module TSOS {
                 locationHeader.textContent = "Location";
                 locationHeader.setAttribute("data-location-column", "true");
                 var existingPriorityHeader = headerRow.querySelector("[data-priority-column]");
-                if (priorityHeader) {
-                    priorityHeader.parentNode.insertBefore(locationHeader, priorityHeader.nextSibling);
+                if (existingPriorityHeader) {
+                    existingPriorityHeader.parentNode.insertBefore(locationHeader, existingPriorityHeader.nextSibling);
+                }
+            }
+
+            // Show quantum progress for Round Robin scheduling.
+            if (headerRow && !headerRow.querySelector("[data-quantum-column]")) {
+                var quantumHeader = document.createElement("th");
+                quantumHeader.textContent = "Current Quantum";
+                quantumHeader.setAttribute("data-quantum-column", "true");
+                var locationColumn = headerRow.querySelector("[data-location-column]");
+                if (locationColumn) {
+                    locationColumn.parentNode.insertBefore(quantumHeader, locationColumn.nextSibling);
+                } else {
+                    headerRow.appendChild(quantumHeader);
                 }
             }
 
@@ -213,12 +226,21 @@ module TSOS {
             for (var i = 0; i < _ResidentList.length; i++) {
 
                 var pcb = _ResidentList[i];
+                var currentQuantum = "N/A";
+                if (_CpuScheduler != null &&
+                    _CpuScheduler.getSchedulingAlgorithm() === "rr" &&
+                    pcb.state !== "Terminated") {
+                    currentQuantum = pcb.state === "Running"
+                        ? _CpuScheduler.cycleCount + "/" + _CpuScheduler.quantum
+                        : "0/" + _CpuScheduler.quantum;
+                }
 
                 output +=
                     "<tr>" +
                     "<td>" + pcb.pid + "</td>" +
                     "<td>" + pcb.priority + "</td>" +
                     "<td>" + pcb.location + "</td>" +
+                    "<td>" + currentQuantum + "</td>" +
                     "<td>" + pcb.state + "</td>" +
                     "<td>" + pcb.pc + "</td>" +
                     "<td>" + pcb.ir + "</td>" +
