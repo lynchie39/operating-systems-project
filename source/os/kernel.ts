@@ -377,6 +377,14 @@ module TSOS {
 
             // Refresh process statistics after each clock pulse.
             Control.updateProcessQueueDisplay();
+
+            // A run/runall command defers the next shell prompt until
+            // there are no more ready processes and the CPU has stopped.
+            if (_OsShell != null && _OsShell.waitingForProcessPrompt &&
+                !_CPU.isExecuting &&
+                (_ReadyQueue == null || _ReadyQueue.getSize() === 0)) {
+                _OsShell.completeProcessPrompt();
+            }
         }
 
 

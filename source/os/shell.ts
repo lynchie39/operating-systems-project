@@ -14,6 +14,9 @@ module TSOS {
     export class Shell {
 
         public promptStr = ">";
+
+        // Wait to print the next prompt until a launched program finishes.
+        public waitingForProcessPrompt: boolean = false;
         public commandList = [];
         public curses =
             "[fuvg],[cvff],[shpx],[phag],[pbpxfhpxre],[zbgureshpxre],[gvgf]";
@@ -420,6 +423,30 @@ module TSOS {
                 _StdOut.currentXPosition > 0
             ) {
 
+                _StdOut.advanceLine();
+            }
+
+            // run and runall start execution asynchronously on clock pulses.
+            // Do not print a prompt in front of the program's output.
+            if ((fn === this.shellRun || fn === this.shellRunAll) &&
+                _CPU != null && _CPU.isExecuting) {
+                this.waitingForProcessPrompt = true;
+                return;
+            }
+
+            this.putPrompt();
+        }
+
+        // Called by the kernel once the final process has stopped.
+        public completeProcessPrompt(): void {
+
+            if (!this.waitingForProcessPrompt) {
+                return;
+            }
+
+            this.waitingForProcessPrompt = false;
+
+            if (_StdOut.currentXPosition > 0) {
                 _StdOut.advanceLine();
             }
 
