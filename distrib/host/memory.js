@@ -11,8 +11,9 @@ var TSOS;
         }
         init() {
             this.memory = [];
-            // Part 2 uses 256 bytes of memory.
-            for (var i = 0; i < 256; i++) {
+            // Part Three / Lab 011:
+            // Three 256-byte memory partitions = 768 bytes total.
+            for (var i = 0; i < 768; i++) {
                 this.memory[i] = "00";
             }
         }

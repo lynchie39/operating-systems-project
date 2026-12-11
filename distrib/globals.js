@@ -16,31 +16,33 @@ const CPU_CLOCK_INTERVAL = 100; // This is in ms (milliseconds) so 1000 = 1 seco
 const TIMER_IRQ = 0; // Pages 23 (timer), 9 (interrupts), and 561 (interrupt priority).
 // NOTE: The timer is different from hardware/host clock pulses. Don't confuse these.
 const KEYBOARD_IRQ = 1;
+// Software interrupt used for process context switching.
+const CONTEXT_SWITCH_IRQ = 2;
 //
 // Global Variables
 // TODO: Make a global object and use that instead of the "_" naming convention in the global namespace.
 //
-var _CPU; // Utilize TypeScript's type annotation system to ensure that _CPU is an instance of the Cpu class.
-var _OSclock = 0; // Page 23.
-var _Mode = 0; // (currently unused)  0 = Kernel Mode, 1 = User Mode.  See page 21.
-var _Canvas; // Initialized in Control.hostInit().
-var _DrawingContext; // = _Canvas.getContext("2d");  // Assigned here for type safety, but re-initialized in Control.hostInit() for OCD and logic.
-var _DefaultFontFamily = "sans"; // Ignored, I think. The was just a place-holder in 2008, but the HTML canvas may have use for it.
+var _CPU;
+var _OSclock = 0;
+var _Mode = 0; // 0 = Kernel Mode, 1 = User Mode.
+var _Canvas;
+var _DrawingContext;
+var _DefaultFontFamily = "sans";
 var _DefaultFontSize = 13;
-var _FontHeightMargin = 4; // Additional space added to font size when advancing a line.
-var _Trace = true; // Default the OS trace to be on.
+var _FontHeightMargin = 4;
+var _Trace = true;
 // The OS Kernel and its queues.
 var _Kernel;
 var _KernelInterruptQueue = null;
 var _KernelInputQueue = null;
 var _KernelBuffers = null;
-// Standard input and output
+// Standard input and output.
 var _StdIn = null;
 var _StdOut = null;
-// UI
+// UI.
 var _Console;
 var _OsShell;
-// status message
+// Status message.
 var _StatusMessage = "";
 // At least this OS is not trying to kill you. (Yet.)
 var _SarcasticMode = false;
@@ -48,18 +50,31 @@ var _SarcasticMode = false;
 var _Memory;
 var _MemoryAccessor;
 var _MemoryManager;
-// #16 #17 #18
+// Disk hardware.
+var _Disk = null;
+// Process management.
 var _NextPID = 0;
+// Currently executing / selected PCB.
 var _CurrentPCB = null;
-// #27 Single-step execution
+// Part Three:
+// Keep all loaded processes instead of replacing the previous PCB.
+var _ResidentList = [];
+// Processes waiting to run.
+var _ReadyQueue = null;
+// Scheduler.
+var _CpuScheduler = null;
+// Dispatcher.
+var _Dispatcher = null;
+// #27 Single-step execution.
 var _SingleStep = false;
 var _NextStep = false;
-// Global Device Driver Objects - page 12
+// Global Device Driver Objects - page 12.
 var _krnKeyboardDriver = null;
+var _krnDiskDriver = null;
 var _hardwareClockID = null;
 // For testing (and enrichment)...
-var Glados = null; // This is the function Glados() in glados-ip*.js http://alanclasses.github.io/TSOS/test/ .
-var _GLaDOS = null; // If the above is linked in, this is the instantiated instance of Glados.
+var Glados = null;
+var _GLaDOS = null;
 var onDocumentLoad = function () {
     TSOS.Control.hostInit();
 };

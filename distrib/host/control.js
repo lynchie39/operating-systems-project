@@ -93,6 +93,7 @@ var TSOS;
         }
         static updatePCBDisplay() {
             if (_CurrentPCB == null) {
+                Control.updateProcessQueueDisplay();
                 return;
             }
             var pid = document.getElementById("pcbPID");
@@ -127,6 +128,61 @@ var TSOS;
             if (z) {
                 z.innerHTML = _CurrentPCB.zFlag.toString();
             }
+            Control.updateProcessQueueDisplay();
+        }
+        static updateProcessQueueDisplay() {
+            var processQueueBody = document.getElementById("processQueueBody");
+            if (!processQueueBody) {
+                return;
+            }
+            // Add the Priority header once, immediately after PID.
+            // This keeps the existing index.html table compatible.
+            var table = processQueueBody.parentElement;
+            var headerRow = table ? table.querySelector("thead tr") : null;
+            if (!headerRow && table) {
+                headerRow = table.querySelector("tr");
+            }
+            if (headerRow && !headerRow.querySelector("[data-priority-column]")) {
+                var priorityHeader = document.createElement("th");
+                priorityHeader.textContent = "Priority";
+                priorityHeader.setAttribute("data-priority-column", "true");
+                var firstHeader = headerRow.querySelector("th");
+                if (firstHeader) {
+                    firstHeader.parentNode.insertBefore(priorityHeader, firstHeader.nextSibling);
+                }
+            }
+            if (headerRow && !headerRow.querySelector("[data-location-column]")) {
+                var locationHeader = document.createElement("th");
+                locationHeader.textContent = "Location";
+                locationHeader.setAttribute("data-location-column", "true");
+                var existingPriorityHeader = headerRow.querySelector("[data-priority-column]");
+                if (priorityHeader) {
+                    priorityHeader.parentNode.insertBefore(locationHeader, priorityHeader.nextSibling);
+                }
+            }
+            var output = "";
+            for (var i = 0; i < _ResidentList.length; i++) {
+                var pcb = _ResidentList[i];
+                output +=
+                    "<tr>" +
+                        "<td>" + pcb.pid + "</td>" +
+                        "<td>" + pcb.priority + "</td>" +
+                        "<td>" + pcb.location + "</td>" +
+                        "<td>" + pcb.state + "</td>" +
+                        "<td>" + pcb.pc + "</td>" +
+                        "<td>" + pcb.ir + "</td>" +
+                        "<td>" + pcb.acc + "</td>" +
+                        "<td>" + pcb.xReg + "</td>" +
+                        "<td>" + pcb.yReg + "</td>" +
+                        "<td>" + pcb.zFlag + "</td>" +
+                        "<td>" + pcb.partition + "</td>" +
+                        "<td>" + pcb.base + "</td>" +
+                        "<td>" + pcb.limit + "</td>" +
+                        "<td>" + pcb.turnaroundTime + "</td>" +
+                        "<td>" + pcb.waitTime + "</td>" +
+                        "</tr>";
+            }
+            processQueueBody.innerHTML = output;
         }
         static updateMemoryDisplay() {
             var memoryTable = document.getElementById("memoryTable");
@@ -134,7 +190,7 @@ var TSOS;
                 return;
             }
             var output = "";
-            for (var i = 0; i < 256; i += 8) {
+            for (var i = 0; i < 768; i += 8) {
                 var address = i
                     .toString(16)
                     .toUpperCase();
@@ -148,6 +204,7 @@ var TSOS;
                 output += "<br>";
             }
             memoryTable.innerHTML = output;
+            Control.updateProcessQueueDisplay();
         }
         //
         // Host Events
@@ -178,6 +235,8 @@ var TSOS;
             _Kernel.krnBootstrap();
             // Show initialized memory.
             Control.updateMemoryDisplay();
+            // Show initialized process queue.
+            Control.updateProcessQueueDisplay();
         }
         static hostBtnHaltOS_click(btn) {
             Control.hostLog("Emergency halt", "host");

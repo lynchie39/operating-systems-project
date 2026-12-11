@@ -15,26 +15,51 @@ var TSOS;
         krnBootstrap() {
             TSOS.Control.hostLog("bootstrap", "host");
             // Initialize our global queues.
-            _KernelInterruptQueue = new TSOS.Queue();
-            _KernelBuffers = new Array();
-            _KernelInputQueue = new TSOS.Queue();
+            _KernelInterruptQueue =
+                new TSOS.Queue();
+            _KernelBuffers =
+                new Array();
+            _KernelInputQueue =
+                new TSOS.Queue();
             // MEMORY IS BELOW ------
             // Initialize memory.
-            _Memory = new TSOS.Memory();
+            _Memory =
+                new TSOS.Memory();
             _Memory.init();
             // Initialize memory accessor.
-            _MemoryAccessor = new TSOS.MemoryAccessor();
+            _MemoryAccessor =
+                new TSOS.MemoryAccessor();
             // Initialize memory manager.
-            _MemoryManager = new TSOS.MemoryManager();
+            _MemoryManager =
+                new TSOS.MemoryManager();
+            // Initialize disk hardware.
+            _Disk = new TSOS.Disk();
+            _Disk.init();
+            // Initialize CPU scheduler.
+            _CpuScheduler =
+                new TSOS.CpuScheduler();
+            // Initialize dispatcher.
+            _Dispatcher =
+                new TSOS.Dispatcher();
             // Initialize the console.
-            _Console = new TSOS.Console();
+            _Console =
+                new TSOS.Console();
             _Console.init();
-            // Initialize standard input and output to the _Console.
-            _StdIn = _Console;
-            _StdOut = _Console;
+            // Initialize standard input and output
+            // to the Console.
+            _StdIn =
+                _Console;
+            _StdOut =
+                _Console;
             // Load the Keyboard Device Driver.
             this.krnTrace("Loading the keyboard device driver.");
-            _krnKeyboardDriver = new TSOS.DeviceDriverKeyboard();
+            // Load the Disk System Device Driver.
+            this.krnTrace("Loading the disk device driver.");
+            _krnDiskDriver = new TSOS.DeviceDriverDisk();
+            _krnDiskDriver.driverEntry();
+            this.krnTrace(_krnDiskDriver.status);
+            _krnKeyboardDriver =
+                new TSOS.DeviceDriverKeyboard();
             _krnKeyboardDriver.driverEntry();
             this.krnTrace(_krnKeyboardDriver.status);
             //
@@ -45,7 +70,8 @@ var TSOS;
             this.krnEnableInterrupts();
             // Launch the shell.
             this.krnTrace("Creating and Launching the shell.");
-            _OsShell = new TSOS.Shell();
+            _OsShell =
+                new TSOS.Shell();
             _OsShell.init();
             // Finally, initiate student testing protocol.
             if (_GLaDOS) {
@@ -65,6 +91,17 @@ var TSOS;
             //
             this.krnTrace("end shutdown OS");
         }
+        updateProcessTimes() {
+            for (var i = 0; i < _ResidentList.length; i++) {
+                var pcb = _ResidentList[i];
+                if (pcb.state === "Ready" || pcb.state === "Running") {
+                    pcb.turnaroundTime++;
+                }
+                if (pcb.state === "Ready") {
+                    pcb.waitTime++;
+                }
+            }
+        }
         krnOnCPUClockPulse() {
             /*
                This gets called from the host hardware simulation
@@ -77,28 +114,91 @@ var TSOS;
                for interrupts and, if the CPU is executing,
                perform one CPU cycle.
             */
+            // Count active scheduling ticks, not paused single-step ticks.
+            if (!_SingleStep || _NextStep) {
+                if (_CPU.isExecuting ||
+                    (_ReadyQueue != null && _ReadyQueue.getSize() > 0)) {
+                    this.updateProcessTimes();
+                }
+            }
             // Check for an interrupt first.
             if (_KernelInterruptQueue.getSize() > 0) {
-                // Process the first interrupt on the interrupt queue.
+                // Process the first interrupt
+                // on the interrupt queue.
                 var interrupt = _KernelInterruptQueue.dequeue();
                 this.krnInterruptHandler(interrupt.irq, interrupt.params);
             }
             else if (_CPU.isExecuting) {
                 // Normal execution mode.
                 if (!_SingleStep) {
+                    // Execute one complete CPU instruction.
                     _CPU.cycle();
+                    // If the process terminated during
+                    // the instruction, run the next process.
+                    if (!_CPU.isExecuting) {
+                        if (_CpuScheduler != null) {
+                            _CpuScheduler.resetCycleCount();
+                        }
+                        if (_ReadyQueue != null &&
+                            _ReadyQueue.getSize() > 0) {
+                            _KernelInterruptQueue.enqueue(new TSOS.Interrupt(CONTEXT_SWITCH_IRQ, []));
+                        }
+                    }
+                    else if (_CpuScheduler != null) {
+                        // Count the completed CPU cycle.
+                        _CpuScheduler.incrementCycleCount();
+                        // If the quantum has expired,
+                        // request a software context switch.
+                        if (_CpuScheduler.shouldContextSwitch()) {
+                            this.krnTrace("Quantum expired for PID " +
+                                (_CurrentPCB != null
+                                    ? _CurrentPCB.pid
+                                    : "unknown"));
+                            _KernelInterruptQueue.enqueue(new TSOS.Interrupt(CONTEXT_SWITCH_IRQ, []));
+                        }
+                    }
                     // Single-step mode.
                 }
                 else if (_NextStep) {
-                    // Run exactly one instruction.
+                    // Execute exactly one instruction.
                     _CPU.cycle();
-                    // Require another click before running again.
-                    _NextStep = false;
+                    if (!_CPU.isExecuting) {
+                        if (_CpuScheduler != null) {
+                            _CpuScheduler.resetCycleCount();
+                        }
+                        if (_ReadyQueue != null &&
+                            _ReadyQueue.getSize() > 0) {
+                            _KernelInterruptQueue.enqueue(new TSOS.Interrupt(CONTEXT_SWITCH_IRQ, []));
+                        }
+                    }
+                    else if (_CpuScheduler != null) {
+                        _CpuScheduler.incrementCycleCount();
+                        if (_CpuScheduler.shouldContextSwitch()) {
+                            this.krnTrace("Quantum expired for PID " +
+                                (_CurrentPCB != null
+                                    ? _CurrentPCB.pid
+                                    : "unknown"));
+                            _KernelInterruptQueue.enqueue(new TSOS.Interrupt(CONTEXT_SWITCH_IRQ, []));
+                        }
+                    }
+                    // Require another click
+                    // before running again.
+                    _NextStep =
+                        false;
                 }
             }
             else {
                 // No interrupt and no process executing.
                 this.krnTrace("Idle");
+            }
+            // Refresh process statistics after each clock pulse.
+            TSOS.Control.updateProcessQueueDisplay();
+            // A run/runall command defers the next shell prompt until
+            // there are no more ready processes and the CPU has stopped.
+            if (_OsShell != null && _OsShell.waitingForProcessPrompt &&
+                !_CPU.isExecuting &&
+                (_ReadyQueue == null || _ReadyQueue.getSize() === 0)) {
+                _OsShell.completeProcessPrompt();
             }
         }
         //
@@ -117,7 +217,8 @@ var TSOS;
         krnInterruptHandler(irq, params) {
             // Trace our entrance here so we can compute
             // Interrupt Latency by analyzing the log file later on.
-            this.krnTrace("Handling IRQ~" + irq);
+            this.krnTrace("Handling IRQ~" +
+                irq);
             // Invoke the requested Interrupt Service Routine.
             switch (irq) {
                 case TIMER_IRQ:
@@ -126,6 +227,9 @@ var TSOS;
                 case KEYBOARD_IRQ:
                     _krnKeyboardDriver.isr(params);
                     _StdIn.handleInput();
+                    break;
+                case CONTEXT_SWITCH_IRQ:
+                    _Dispatcher.contextSwitch();
                     break;
                 default:
                     this.krnTrapError("Invalid Interrupt Request. irq=" +
@@ -137,8 +241,8 @@ var TSOS;
         }
         krnTimerISR() {
             // The built-in TIMER Interrupt Service Routine.
-            // Check multiprogramming parameters and enforce
-            // quanta here when scheduling is implemented.
+            // Round Robin scheduling uses the
+            // context-switch software interrupt.
         }
         //
         // System Calls...
@@ -172,13 +276,18 @@ var TSOS;
             }
         }
         krnTrapError(msg) {
-            TSOS.Control.hostLog("OS ERROR - TRAP: " + msg);
-            // Display a BSOD-style error screen on the console.
-            _DrawingContext.fillStyle = "blue";
+            TSOS.Control.hostLog("OS ERROR - TRAP: " +
+                msg);
+            // Display a BSOD-style error screen
+            // on the console.
+            _DrawingContext.fillStyle =
+                "blue";
             _DrawingContext.fillRect(0, 0, _Canvas.width, _Canvas.height);
-            _DrawingContext.fillStyle = "white";
+            _DrawingContext.fillStyle =
+                "white";
             _DrawingContext.drawText(_DefaultFontFamily, 24, 20, 60, "ClynchOS has encountered a fatal error.");
-            _DrawingContext.drawText(_DefaultFontFamily, 18, 20, 100, "Error: " + msg);
+            _DrawingContext.drawText(_DefaultFontFamily, 18, 20, 100, "Error: " +
+                msg);
             _DrawingContext.drawText(_DefaultFontFamily, 16, 20, 140, "System halted.");
             this.krnShutdown();
         }

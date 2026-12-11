@@ -202,7 +202,7 @@ module TSOS {
                 var locationHeader = document.createElement("th");
                 locationHeader.textContent = "Location";
                 locationHeader.setAttribute("data-location-column", "true");
-                var priorityHeader = headerRow.querySelector("[data-priority-column]");
+                var existingPriorityHeader = headerRow.querySelector("[data-priority-column]");
                 if (priorityHeader) {
                     priorityHeader.parentNode.insertBefore(locationHeader, priorityHeader.nextSibling);
                 }

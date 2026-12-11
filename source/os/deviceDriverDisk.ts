@@ -9,10 +9,7 @@ module TSOS {
     export class DeviceDriverDisk extends DeviceDriver {
 
         constructor() {
-            super(
-                null,
-                null
-            );
+            super();
 
             this.driverEntry =
                 this.krnDiskDriverEntry;

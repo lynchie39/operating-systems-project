@@ -38,176 +38,252 @@ var TSOS;
             this.IR = "00";
             this.isExecuting = false;
         }
+        // Stop the current instruction immediately if protected memory access fails.
+        readProtected(address) {
+            var value = _MemoryAccessor.readLogical(address);
+            if (!this.isExecuting) {
+                throw "CPU_MEMORY_VIOLATION";
+            }
+            return value;
+        }
+        writeProtected(address, value) {
+            _MemoryAccessor.writeLogical(address, value);
+            if (!this.isExecuting) {
+                throw "CPU_MEMORY_VIOLATION";
+            }
+        }
         getAddress() {
-            var lowByte = _MemoryAccessor.read(this.PC + 1);
-            var highByte = _MemoryAccessor.read(this.PC + 2);
+            var lowByte = this.readProtected(this.PC + 1);
+            var highByte = this.readProtected(this.PC + 2);
             return parseInt(highByte + lowByte, 16);
         }
         cycle() {
             _Kernel.krnTrace("CPU cycle");
-            // Fetch the next instruction from memory.
-            this.IR = _MemoryAccessor.read(this.PC);
-            // Execute the instruction.
-            switch (this.IR) {
-                case "A9":
-                    // Load the accumulator with a constant.
-                    this.PC++;
-                    this.Acc = parseInt(_MemoryAccessor.read(this.PC), 16);
-                    this.PC++;
-                    break;
-                case "AD": {
-                    // Load the accumulator from memory.
-                    var loadAccAddress = this.getAddress();
-                    this.Acc = parseInt(_MemoryAccessor.read(loadAccAddress), 16);
-                    this.PC += 3;
-                    break;
-                }
-                case "8D": {
-                    // Store the accumulator in memory.
-                    var storeAddress = this.getAddress();
-                    var storeValue = this.Acc
-                        .toString(16)
-                        .toUpperCase();
-                    if (storeValue.length < 2) {
-                        storeValue = "0" + storeValue;
-                    }
-                    _MemoryAccessor.write(storeAddress, storeValue);
-                    this.PC += 3;
-                    break;
-                }
-                case "6D": {
-                    // Add the value stored in memory to the accumulator.
-                    var addAddress = this.getAddress();
-                    var addValue = parseInt(_MemoryAccessor.read(addAddress), 16);
-                    this.Acc += addValue;
-                    // Keep the accumulator to one byte.
-                    this.Acc = this.Acc & 0xFF;
-                    this.PC += 3;
-                    break;
-                }
-                case "A2":
-                    // Load the X register with a constant.
-                    this.PC++;
-                    this.Xreg = parseInt(_MemoryAccessor.read(this.PC), 16);
-                    this.PC++;
-                    break;
-                case "AE": {
-                    // Load the X register from memory.
-                    var loadXAddress = this.getAddress();
-                    this.Xreg = parseInt(_MemoryAccessor.read(loadXAddress), 16);
-                    this.PC += 3;
-                    break;
-                }
-                case "A0":
-                    // Load the Y register with a constant.
-                    this.PC++;
-                    this.Yreg = parseInt(_MemoryAccessor.read(this.PC), 16);
-                    this.PC++;
-                    break;
-                case "AC": {
-                    // Load the Y register from memory.
-                    var loadYAddress = this.getAddress();
-                    this.Yreg = parseInt(_MemoryAccessor.read(loadYAddress), 16);
-                    this.PC += 3;
-                    break;
-                }
-                case "EA":
-                    // No operation.
-                    this.PC++;
-                    break;
-                case "EC": {
-                    // Compare a byte in memory to the X register.
-                    var compareAddress = this.getAddress();
-                    var compareValue = parseInt(_MemoryAccessor.read(compareAddress), 16);
-                    if (this.Xreg === compareValue) {
-                        this.Zflag = 1;
-                    }
-                    else {
-                        this.Zflag = 0;
-                    }
-                    this.PC += 3;
-                    break;
-                }
-                case "D0": {
-                    // Branch if the Z flag is zero.
-                    this.PC++;
-                    var branchOffset = parseInt(_MemoryAccessor.read(this.PC), 16);
-                    if (this.Zflag === 0) {
-                        this.PC = this.PC + 1 + branchOffset;
-                        // Wrap around inside the 256-byte memory space.
-                        if (this.PC > 255) {
-                            this.PC = this.PC - 256;
-                        }
-                    }
-                    else {
+            try {
+                // Fetch the next instruction using the
+                // current process's logical address space.
+                this.IR =
+                    this.readProtected(this.PC);
+                // Execute the instruction.
+                switch (this.IR) {
+                    case "A9":
+                        // Load the accumulator with a constant.
                         this.PC++;
+                        this.Acc =
+                            parseInt(this.readProtected(this.PC), 16);
+                        this.PC++;
+                        break;
+                    case "AD": {
+                        // Load the accumulator from memory.
+                        var loadAccAddress = this.getAddress();
+                        this.Acc =
+                            parseInt(this.readProtected(loadAccAddress), 16);
+                        this.PC += 3;
+                        break;
                     }
-                    break;
-                }
-                case "EE": {
-                    // Increment the value of a byte in memory.
-                    var incrementAddress = this.getAddress();
-                    var incrementValue = parseInt(_MemoryAccessor.read(incrementAddress), 16);
-                    incrementValue = (incrementValue + 1) & 0xFF;
-                    var incrementHexValue = incrementValue
-                        .toString(16)
-                        .toUpperCase();
-                    if (incrementHexValue.length < 2) {
-                        incrementHexValue = "0" + incrementHexValue;
-                    }
-                    _MemoryAccessor.write(incrementAddress, incrementHexValue);
-                    this.PC += 3;
-                    break;
-                }
-                case "FF":
-                    // System call.
-                    if (this.Xreg === 1) {
-                        // X = 1:
-                        // Print the integer stored in the Y register.
-                        _StdOut.putText(this.Yreg.toString());
-                    }
-                    else if (this.Xreg === 2) {
-                        // X = 2:
-                        // Print the 00-terminated string beginning
-                        // at the memory address stored in Y.
-                        var stringAddress = this.Yreg;
-                        var output = "";
-                        while (_MemoryAccessor.read(stringAddress) !== "00") {
-                            output += String.fromCharCode(parseInt(_MemoryAccessor.read(stringAddress), 16));
-                            stringAddress++;
+                    case "8D": {
+                        // Store the accumulator in memory.
+                        var storeAddress = this.getAddress();
+                        var storeValue = this.Acc
+                            .toString(16)
+                            .toUpperCase();
+                        if (storeValue.length < 2) {
+                            storeValue =
+                                "0" + storeValue;
                         }
-                        _StdOut.putText(output);
+                        this.writeProtected(storeAddress, storeValue);
+                        this.PC += 3;
+                        break;
                     }
-                    this.PC++;
-                    break;
-                case "00":
-                    // Break / program complete.
-                    this.isExecuting = false;
-                    if (_CurrentPCB != null) {
-                        _CurrentPCB.state = "Terminated";
+                    case "6D": {
+                        // Add the value stored in memory
+                        // to the accumulator.
+                        var addAddress = this.getAddress();
+                        var addValue = parseInt(this.readProtected(addAddress), 16);
+                        this.Acc +=
+                            addValue;
+                        // Keep accumulator to one byte.
+                        this.Acc =
+                            this.Acc & 0xFF;
+                        this.PC += 3;
+                        break;
                     }
-                    this.PC++;
-                    break;
-                default:
-                    // Stop execution if an invalid opcode is encountered.
-                    this.isExecuting = false;
-                    _Kernel.krnTrapError("Invalid Op Code: " + this.IR);
-                    break;
+                    case "A2":
+                        // Load X register with a constant.
+                        this.PC++;
+                        this.Xreg =
+                            parseInt(this.readProtected(this.PC), 16);
+                        this.PC++;
+                        break;
+                    case "AE": {
+                        // Load X register from memory.
+                        var loadXAddress = this.getAddress();
+                        this.Xreg =
+                            parseInt(this.readProtected(loadXAddress), 16);
+                        this.PC += 3;
+                        break;
+                    }
+                    case "A0":
+                        // Load Y register with a constant.
+                        this.PC++;
+                        this.Yreg =
+                            parseInt(this.readProtected(this.PC), 16);
+                        this.PC++;
+                        break;
+                    case "AC": {
+                        // Load Y register from memory.
+                        var loadYAddress = this.getAddress();
+                        this.Yreg =
+                            parseInt(this.readProtected(loadYAddress), 16);
+                        this.PC += 3;
+                        break;
+                    }
+                    case "EA":
+                        // No operation.
+                        this.PC++;
+                        break;
+                    case "EC": {
+                        // Compare a byte in memory
+                        // to the X register.
+                        var compareAddress = this.getAddress();
+                        var compareValue = parseInt(this.readProtected(compareAddress), 16);
+                        if (this.Xreg === compareValue) {
+                            this.Zflag = 1;
+                        }
+                        else {
+                            this.Zflag = 0;
+                        }
+                        this.PC += 3;
+                        break;
+                    }
+                    case "D0": {
+                        // Branch if the Z flag is zero.
+                        this.PC++;
+                        var branchOffset = parseInt(this.readProtected(this.PC), 16);
+                        if (this.Zflag === 0) {
+                            this.PC =
+                                this.PC +
+                                    1 +
+                                    branchOffset;
+                            // Wrap around inside the
+                            // process's logical 256-byte space.
+                            if (this.PC > 255) {
+                                this.PC =
+                                    this.PC - 256;
+                            }
+                        }
+                        else {
+                            this.PC++;
+                        }
+                        break;
+                    }
+                    case "EE": {
+                        // Increment a byte in memory.
+                        var incrementAddress = this.getAddress();
+                        var incrementValue = parseInt(this.readProtected(incrementAddress), 16);
+                        incrementValue =
+                            (incrementValue + 1) &
+                                0xFF;
+                        var incrementHexValue = incrementValue
+                            .toString(16)
+                            .toUpperCase();
+                        if (incrementHexValue.length < 2) {
+                            incrementHexValue =
+                                "0" +
+                                    incrementHexValue;
+                        }
+                        this.writeProtected(incrementAddress, incrementHexValue);
+                        this.PC += 3;
+                        break;
+                    }
+                    case "FF":
+                        // System call.
+                        if (this.Xreg === 1) {
+                            // X = 1:
+                            // Print integer stored in Y.
+                            _StdOut.putText(this.Yreg.toString());
+                        }
+                        else if (this.Xreg === 2) {
+                            // X = 2:
+                            // Print 00-terminated string
+                            // beginning at logical address Y.
+                            var stringAddress = this.Yreg;
+                            var output = "";
+                            while (this.readProtected(stringAddress) !== "00") {
+                                output +=
+                                    String.fromCharCode(parseInt(this.readProtected(stringAddress), 16));
+                                stringAddress++;
+                                // Prevent the string from
+                                // crossing the partition boundary.
+                                if (stringAddress > 255) {
+                                    break;
+                                }
+                            }
+                            _StdOut.putText(output);
+                        }
+                        this.PC++;
+                        break;
+                    case "00":
+                        // Break / program complete.
+                        this.isExecuting =
+                            false;
+                        if (_CurrentPCB != null) {
+                            _CurrentPCB.state =
+                                "Terminated";
+                        }
+                        this.PC++;
+                        break;
+                    default:
+                        // Stop execution if an invalid
+                        // opcode is encountered.
+                        this.isExecuting =
+                            false;
+                        if (_CurrentPCB != null) {
+                            _CurrentPCB.state =
+                                "Terminated";
+                        }
+                        var failedPID = _CurrentPCB != null
+                            ? _CurrentPCB.pid.toString()
+                            : "unknown";
+                        _Kernel.krnTrace("PID " + failedPID +
+                            " terminated: invalid opcode " + this.IR);
+                        _StdOut.advanceLine();
+                        _StdOut.putText("PID " + failedPID +
+                            " terminated: invalid opcode " + this.IR);
+                        _StdOut.advanceLine();
+                        _OsShell.putPrompt();
+                        break;
+                }
+            }
+            catch (error) {
+                // The memory accessor already reported and terminated the process.
+                // Re-throw unrelated errors instead of hiding programming bugs.
+                if (error !== "CPU_MEMORY_VIOLATION") {
+                    throw error;
+                }
             }
             // Keep the PCB synchronized with the CPU.
             if (_CurrentPCB != null) {
-                _CurrentPCB.pc = this.PC;
-                _CurrentPCB.ir = this.IR;
-                _CurrentPCB.acc = this.Acc;
-                _CurrentPCB.xReg = this.Xreg;
-                _CurrentPCB.yReg = this.Yreg;
-                _CurrentPCB.zFlag = this.Zflag;
+                _CurrentPCB.pc =
+                    this.PC;
+                _CurrentPCB.ir =
+                    this.IR;
+                _CurrentPCB.acc =
+                    this.Acc;
+                _CurrentPCB.xReg =
+                    this.Xreg;
+                _CurrentPCB.yReg =
+                    this.Yreg;
+                _CurrentPCB.zFlag =
+                    this.Zflag;
             }
-            // Update the CPU and PCB displays after every instruction.
+            // Update CPU, PCB, and memory displays
+            // after every instruction.
             TSOS.Control.updateCPUDisplay();
             TSOS.Control.updatePCBDisplay();
-            // TODO: Accumulate CPU usage and profiling statistics here.
-            // Do the real work here. Be sure to set this.isExecuting appropriately.
+            TSOS.Control.updateMemoryDisplay();
+            // TODO: Accumulate CPU usage and
+            // profiling statistics here.
         }
     }
     TSOS.Cpu = Cpu;
