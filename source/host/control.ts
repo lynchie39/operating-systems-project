@@ -175,8 +175,9 @@ module TSOS {
                 return;
             }
 
-            // Add the Priority header once, immediately after PID.
-            // This keeps the existing index.html table compatible.
+            // The Process Queue focuses on scheduling and memory placement.
+            // Detailed CPU registers remain visible in the CPU and PCB tables.
+            // Build the headers here so older index.html versions stay compatible.
             var table = processQueueBody.parentElement;
             var headerRow = table ? table.querySelector("thead tr") : null;
 
@@ -184,40 +185,21 @@ module TSOS {
                 headerRow = table.querySelector("tr");
             }
 
-            if (headerRow && !headerRow.querySelector("[data-priority-column]")) {
-                var priorityHeader = document.createElement("th");
-                priorityHeader.textContent = "Priority";
-                priorityHeader.setAttribute("data-priority-column", "true");
+            var headers = [
+                "PID", "Priority", "Location", "Current Quantum", "State",
+                "Partition", "Base", "Limit", "Turnaround", "Wait"
+            ];
 
-                var firstHeader = headerRow.querySelector("th");
-                if (firstHeader) {
-                    firstHeader.parentNode.insertBefore(
-                        priorityHeader,
-                        firstHeader.nextSibling
-                    );
-                }
-            }
-
-            if (headerRow && !headerRow.querySelector("[data-location-column]")) {
-                var locationHeader = document.createElement("th");
-                locationHeader.textContent = "Location";
-                locationHeader.setAttribute("data-location-column", "true");
-                var existingPriorityHeader = headerRow.querySelector("[data-priority-column]");
-                if (existingPriorityHeader) {
-                    existingPriorityHeader.parentNode.insertBefore(locationHeader, existingPriorityHeader.nextSibling);
-                }
-            }
-
-            // Show quantum progress for Round Robin scheduling.
-            if (headerRow && !headerRow.querySelector("[data-quantum-column]")) {
-                var quantumHeader = document.createElement("th");
-                quantumHeader.textContent = "Current Quantum";
-                quantumHeader.setAttribute("data-quantum-column", "true");
-                var locationColumn = headerRow.querySelector("[data-location-column]");
-                if (locationColumn) {
-                    locationColumn.parentNode.insertBefore(quantumHeader, locationColumn.nextSibling);
-                } else {
-                    headerRow.appendChild(quantumHeader);
+            if (headerRow) {
+                // Replace the old 16-column header once; avoid changing the
+                // DOM on every CPU clock pulse.
+                if (headerRow.getAttribute("data-compact-process-queue") !== "true") {
+                    var headerHTML = "";
+                    for (var h = 0; h < headers.length; h++) {
+                        headerHTML += "<th>" + headers[h] + "</th>";
+                    }
+                    headerRow.innerHTML = headerHTML;
+                    headerRow.setAttribute("data-compact-process-queue", "true");
                 }
             }
 
@@ -242,12 +224,6 @@ module TSOS {
                     "<td>" + pcb.location + "</td>" +
                     "<td>" + currentQuantum + "</td>" +
                     "<td>" + pcb.state + "</td>" +
-                    "<td>" + pcb.pc + "</td>" +
-                    "<td>" + pcb.ir + "</td>" +
-                    "<td>" + pcb.acc + "</td>" +
-                    "<td>" + pcb.xReg + "</td>" +
-                    "<td>" + pcb.yReg + "</td>" +
-                    "<td>" + pcb.zFlag + "</td>" +
                     "<td>" + pcb.partition + "</td>" +
                     "<td>" + pcb.base + "</td>" +
                     "<td>" + pcb.limit + "</td>" +
