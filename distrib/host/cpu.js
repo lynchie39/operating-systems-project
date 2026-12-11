@@ -277,6 +277,20 @@ var TSOS;
                 _CurrentPCB.zFlag =
                     this.Zflag;
             }
+            // Release RAM and swap metadata for a finished process.
+            // Do this after saving its final CPU registers so the PCB
+            // keeps the completed program's state for the process table.
+            if (_CurrentPCB != null && _CurrentPCB.state === "Terminated") {
+                if (_CurrentPCB.location === "Memory" &&
+                    _CurrentPCB.partition >= 0) {
+                    _MemoryManager.clearPartition(_CurrentPCB.partition);
+                }
+                (new TSOS.Swapper()).removeSwapFile(_CurrentPCB);
+                _CurrentPCB.location = "None";
+                _CurrentPCB.partition = -1;
+                _CurrentPCB.base = -1;
+                _CurrentPCB.limit = -1;
+            }
             // Update CPU, PCB, and memory displays
             // after every instruction.
             TSOS.Control.updateCPUDisplay();
